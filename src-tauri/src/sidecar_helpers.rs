@@ -21,25 +21,19 @@ pub fn validate_output_format(format: &str) -> Result<(), String> {
     }
 }
 
-/// OCR threads per file: when multiple files run in parallel, avoid N×M thread explosion.
-pub fn ocr_num_workers(file_concurrency: usize, ocr_enabled: bool) -> usize {
-    if ocr_enabled && file_concurrency > 1 {
-        1
-    } else {
-        file_concurrency.max(1)
-    }
-}
-
 pub fn build_liteparse_config(
     ocr_enabled: bool,
     ocr_language: String,
-    file_concurrency: usize,
+    num_workers: usize,
 ) -> LiteParseConfig {
     let mut config = LiteParseConfig::default();
     config.ocr_enabled = ocr_enabled;
     config.ocr_language = ocr_language;
     config.quiet = true;
-    config.num_workers = ocr_num_workers(file_concurrency, ocr_enabled);
+    // Page-level parallelism WITHIN a single file. Files themselves are parsed
+    // one at a time by the sidecar (the engine is not safe to run as multiple
+    // concurrent instances), so this is the only place worker count applies.
+    config.num_workers = num_workers.max(1);
     config.output_format = OutputFormat::Json;
     config
 }
@@ -190,9 +184,10 @@ mod tests {
     }
 
     #[test]
-    fn ocr_num_workers_capped_when_parallel_files() {
-        assert_eq!(ocr_num_workers(4, true), 1);
-        assert_eq!(ocr_num_workers(4, false), 4);
-        assert_eq!(ocr_num_workers(1, true), 1);
+    fn liteparse_config_uses_explicit_worker_count() {
+        let cfg = build_liteparse_config(true, "eng".to_string(), 4);
+        assert_eq!(cfg.num_workers, 4);
+        let cfg_zero = build_liteparse_config(true, "eng".to_string(), 0);
+        assert_eq!(cfg_zero.num_workers, 1, "worker count is clamped to >= 1");
     }
 }
