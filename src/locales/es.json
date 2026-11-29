@@ -295,7 +295,7 @@
     "successRateHint": "Archivos correctos frente a fallidos en tus últimos 20 trabajos en este Mac",
     "failHint": "{ok} correctos · {fail} fallidos. Revisa la lista — reintenta o prueba otro formato.",
     "aboutEstimate": "Sobre esta estimación",
-    "method": "Compara un extracto crudo con Markdown limpio (~4 caracteres por token). Es una guía, no una factura.",
+    "method": "Se cuenta con cl100k solo cuando el extracto crudo es más largo que la salida. Los fixtures publicados no muestran reducción. Es una guía, no una factura.",
     "privacy": "Solo en este dispositivo. Nunca se sube.",
     "convertMore": "Convertir más",
     "destAria": "¿Dónde lo usarás?",

@@ -297,7 +297,7 @@
     "successRateHint": "Successful files vs failed among your last 20 jobs on this Mac",
     "failHint": "{ok} succeeded · {fail} failed. Check the list above — retry or try another format.",
     "aboutEstimate": "About this estimate",
-    "method": "Estimate compares a raw extract to cleaned Markdown (about 4 characters per token). Models differ — this is a guide, not a bill.",
+    "method": "Counted with cl100k only when the raw extract is longer than the output. The published fixtures show no reduction. Models differ — this is a guide, not a bill.",
     "privacy": "Stored only on this device. Never uploaded.",
     "convertMore": "Convert more",
     "destAria": "Where will you use this?",

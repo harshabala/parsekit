@@ -85,6 +85,12 @@ Gaps:
   The settings hint no longer says tokens were avoided. Live counters are
   still sums of on-device events, not a new measurement. This is the honest
   token-numbers point. Score 6 → 7.
+  2026-11-29: the scoreboard method in en/es/zh still said about 4 characters
+  per token. That figure is not in the benchmark. The method now names
+  cl100k and says the published fixtures show no reduction.
+  `node scripts/reproduce_published_numbers.mjs` prints `scoreboard method
+  cl100k` and `job window 20 jobs` from `JOB_OUTCOMES_CAP`. It exits if a
+  locale method brings the four-character estimate back.
 
 ### 4. Know when it went badly
 - A confidence note per file: low OCR confidence, a table that could not be kept, pages skipped.

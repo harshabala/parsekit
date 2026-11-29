@@ -11,13 +11,22 @@ const ratios = JSON.parse(
 };
 const en = JSON.parse(
   readFileSync(new URL("../locales/en.json", import.meta.url), "utf8"),
-) as { tokenSavings: { panelHint: string } };
+) as {
+  scoreboard: { method: string; successRateHint: string };
+  tokenSavings: { panelHint: string };
+};
 const es = JSON.parse(
   readFileSync(new URL("../locales/es.json", import.meta.url), "utf8"),
-) as { tokenSavings: { panelHint: string } };
+) as {
+  scoreboard: { method: string; successRateHint: string };
+  tokenSavings: { panelHint: string };
+};
 const zh = JSON.parse(
   readFileSync(new URL("../locales/zh.json", import.meta.url), "utf8"),
-) as { tokenSavings: { panelHint: string } };
+) as {
+  scoreboard: { method: string; successRateHint: string };
+  tokenSavings: { panelHint: string };
+};
 
 describe("published token numbers", () => {
   it("quotes the measured formula, not a four-character estimate", () => {
@@ -40,5 +49,17 @@ describe("published token numbers", () => {
     expect(printed).toContain(`long ChatGPT message ${LONG_CHATGPT_MESSAGE_TOKENS} tokens`);
     expect(printed).toContain("pdf avg_reduction_ratio 0");
     expect(printed).toContain("spreadsheet.xlsx delta 0.0%");
+    expect(printed).toContain("scoreboard method cl100k");
+    expect(printed).toMatch(/job window \d+ jobs/);
+  });
+
+  it("does not show an unreproduced four-character token estimate", () => {
+    expect(en.scoreboard.method).toContain("cl100k");
+    expect(en.scoreboard.method).not.toMatch(/4 character/);
+    expect(es.scoreboard.method).not.toContain("4 caracteres");
+    expect(zh.scoreboard.method).not.toContain("4 字符");
+    expect(en.scoreboard.successRateHint).toContain("20");
+    expect(es.scoreboard.successRateHint).toContain("20");
+    expect(zh.scoreboard.successRateHint).toContain("20");
   });
 });

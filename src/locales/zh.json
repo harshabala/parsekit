@@ -295,7 +295,7 @@
     "successRateHint": "本机最近 20 次任务中成功与失败的文件数",
     "failHint": "{ok} 成功 · {fail} 失败。查看上方列表，重试或换格式。",
     "aboutEstimate": "关于此估算",
-    "method": "比较原始提取与清理后 Markdown（约每 4 字符 1 token）。仅为参考，不是账单。",
+    "method": "仅当原始提取长于输出时，用 cl100k 计数。已发布样例没有减少。仅为参考，不是账单。",
     "privacy": "仅保存在本机，不会上传。",
     "convertMore": "继续转换",
     "destAria": "你将用在哪里？",
