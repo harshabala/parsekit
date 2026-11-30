@@ -1,0 +1,135 @@
+{
+  "$description": "Motion tokens, every @keyframes (with steps and source) and reduced-motion handling.",
+  "keyframes": {
+    "deps-badge-pop": [
+      {
+        "source": "src/index.css:1813",
+        "steps": {
+          "0%": "transform: scale(0.95); opacity: 0.55;",
+          "100%": "transform: scale(1); opacity: 1;",
+          "65%": "transform: scale(1.02);"
+        }
+      }
+    ],
+    "deps-check-draw": [
+      {
+        "source": "src/index.css:1827",
+        "steps": {
+          "0%": "opacity: 0; transform: scale(0.95);",
+          "100%": "opacity: 1; transform: scale(1);"
+        }
+      }
+    ],
+    "onboarding-arrow-pulse": [
+      {
+        "source": "src/onboarding.css:588",
+        "steps": {
+          "0%, 100%": "transform: translateY(0); opacity: 0.65;",
+          "50%": "transform: translateY(5px); opacity: 1;"
+        }
+      }
+    ],
+    "onboarding-fade-in": [
+      {
+        "source": "src/onboarding.css:593",
+        "steps": {
+          "from": "opacity: 0; transform: translateY(8px);",
+          "to": "opacity: 1; transform: translateY(0);"
+        }
+      }
+    ],
+    "onboarding-icon-breathe": [
+      {
+        "source": "src/onboarding.css:583",
+        "steps": {
+          "0%, 100%": "transform: scale(1);",
+          "50%": "transform: scale(1.03);"
+        }
+      }
+    ],
+    "parseSpinnerTurn": [
+      {
+        "source": "src/index.css:1227",
+        "steps": {
+          "to": "transform: rotate(360deg);"
+        }
+      }
+    ],
+    "progressCompletePulse": [
+      {
+        "source": "src/index.css:802",
+        "steps": {
+          "0%": "filter: brightness(1);",
+          "100%": "filter: brightness(1);",
+          "45%": "filter: brightness(1.25);"
+        }
+      }
+    ]
+  },
+  "motion_tokens": {
+    "--motion-deps-pop": {
+      "$extensions": {
+        "modes": {}
+      },
+      "$type": "duration",
+      "$value": "220ms",
+      "source": "src/index.css:73"
+    },
+    "--motion-duration-enter": {
+      "$extensions": {
+        "modes": {}
+      },
+      "$type": "duration",
+      "$value": "var(--timing-normal)",
+      "source": "src/index.css:71"
+    },
+    "--motion-duration-exit": {
+      "$extensions": {
+        "modes": {}
+      },
+      "$type": "duration",
+      "$value": "var(--timing-fast)",
+      "source": "src/index.css:72"
+    },
+    "--timing-fast": {
+      "$extensions": {
+        "modes": {
+          "@media (prefers-reduced-motion: reduce) :root": "80ms"
+        }
+      },
+      "$type": "duration",
+      "$value": "120ms",
+      "source": "src/index.css:57"
+    },
+    "--timing-normal": {
+      "$extensions": {
+        "modes": {
+          "@media (prefers-reduced-motion: reduce) :root": "100ms"
+        }
+      },
+      "$type": "duration",
+      "$value": "180ms",
+      "source": "src/index.css:58"
+    },
+    "--timing-slow": {
+      "$extensions": {
+        "modes": {
+          "@media (prefers-reduced-motion: reduce) :root": "100ms"
+        }
+      },
+      "$type": "duration",
+      "$value": "260ms",
+      "source": "src/index.css:59"
+    }
+  },
+  "reduced_motion_sources": [
+    "src/components/BatchScoreboard.svelte:404",
+    "src/index.css:1204",
+    "src/index.css:1211",
+    "src/index.css:166",
+    "src/index.css:1838",
+    "src/index.css:3217",
+    "src/index.css:796",
+    "src/onboarding.css:637"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+ "product": "ParseKit",
+ "slug": "parsekit",
+ "screens": [
+  {
+   "title": "Convert files",
+   "path": "assets/screenshots/convert-files.png"
+  },
+  {
+   "title": "Completed batch",
+   "path": "assets/screenshots/completed-batch.png"
+  },
+  {
+   "title": "File support",
+   "path": "assets/screenshots/file-support.png"
+  },
+  {
+   "title": "Preferences",
+   "path": "assets/screenshots/preferences.png"
+  },
+  {
+   "title": "Installation page",
+   "path": "assets/parsekit-installation-page.png"
+  },
+  {
+   "title": "ParseDock",
+   "path": "assets/update-parsedock-functionality.png"
+  }
+ ],
+ "states": [],
+ "baseDark": false,
+ "roles": {
+  "bg": "--glass-bg",
+  "surface": "--secondary-bg",
+  "ink": "--text-color",
+  "muted": "--text-secondary",
+  "accent": "--accent-color",
+  "onAccent": "--accent-fg",
+  "border": "--border-color",
+  "danger": "--status-error",
+  "success": "--status-success"
+ }
+}
