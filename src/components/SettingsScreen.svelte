@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { prefersReducedMotion } from "svelte/motion";
+  import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
   import type { AppLocale } from "../lib/i18n.svelte";
   import { t } from "../lib/i18n.svelte";
   import { hintFadeIn, hintFadeOut, panelFadeIn, panelFadeOut } from "../lib/motion";
@@ -52,7 +53,7 @@
     finderActionBusy = false,
     finderActionNotice = null,
     onInstallFinderAction,
-    appVersion = "0.2.0",
+    appVersion = "0.2.13",
     updateCheckBusy = false,
     updateStatusNote = null,
     updateStatusOk = false,
@@ -227,7 +228,10 @@
   use:focusTrap={{ restoreFocus: false }}
 >
   <div class="settings-header">
-    <button type="button" class="settings-back-btn" onclick={handleBack}>{t("settings.back")}</button>
+    <button type="button" class="settings-back-btn" onclick={handleBack}>
+      <ArrowLeftIcon size={14} weight="regular" aria-hidden="true" />
+      <span>{t("settings.back")}</span>
+    </button>
     <span class="settings-header-title" id="settings-title">{t("settings.title")}</span>
   </div>
 
@@ -245,7 +249,9 @@
           class="segment"
           class:active={activeTab === tab.id}
           aria-selected={activeTab === tab.id}
-          aria-controls="settings-panel-{tab.id}"
+          aria-controls={tab.id === "general" && generalPage === 1
+            ? "settings-panel-general-more"
+            : `settings-panel-${tab.id}`}
           onclick={() => selectTab(tab.id)}
         >
           {t(tab.labelKey)}
@@ -434,7 +440,6 @@
               <SettingsSectionIcon name="shield" />
               <div class="settings-section-title">{t("gatekeeper.title")}</div>
             </div>
-            <p class="settings-hint">{t("gatekeeper.hint")}</p>
             <div class="gatekeeper-actions">
               <button
                 type="button"
@@ -461,6 +466,10 @@
                 {t("gatekeeper.openSettings")}
               </button>
             </div>
+            <details class="settings-disclosure">
+              <summary>{t("settings.gatekeeperDisclosure")}</summary>
+              <p class="settings-hint">{t("gatekeeper.hint")}</p>
+            </details>
           </div>
 
           <div class="settings-divider"></div>
@@ -471,11 +480,6 @@
               <div class="settings-section-title">{t("settings.finderTitle")}</div>
             </div>
             <p class="settings-hint">{t("settings.finderHint")}</p>
-            <ul class="settings-bullet-list">
-              <li>{t("settings.finderBulletKeep")}</li>
-              <li>{t("settings.finderBulletReplace")}</li>
-              <li>{t("settings.finderBulletServices")}</li>
-            </ul>
             {#if finderActionInstalled}
               <p
                 class="settings-hint settings-finder-status"
@@ -510,6 +514,14 @@
                 {finderActionNotice}
               </p>
             {/if}
+            <details class="settings-disclosure">
+              <summary>{t("settings.finderDisclosure")}</summary>
+              <ul class="settings-bullet-list">
+                <li>{t("settings.finderBulletKeep")}</li>
+                <li>{t("settings.finderBulletReplace")}</li>
+                <li>{t("settings.finderBulletServices")}</li>
+              </ul>
+            </details>
           </div>
 
           <div class="settings-divider"></div>
@@ -605,6 +617,7 @@
 
           <button type="button" class="settings-link-card" onclick={onOpenAbout}>
             <span class="settings-link-text">{t("settings.aboutTitle")}</span>
+            <span class="settings-link-meta">v{appVersion}</span>
             <span class="settings-link-chevron" aria-hidden="true">›</span>
           </button>
         </div>

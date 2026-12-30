@@ -161,6 +161,8 @@ pub fn token_savings_event(file_name: &str, savings: &TokenSavings) -> Value {
         "type": "token_savings",
         "file": file_name,
         "tokens_saved": savings.tokens_saved,
+        "baseline_tokens": savings.baseline_tokens,
+        "output_tokens": savings.output_tokens,
         "pages_unlocked": savings.pages_unlocked,
         "documents_unlocked": savings.documents_unlocked,
         "file_type": savings.file_type,

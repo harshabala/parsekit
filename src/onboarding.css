@@ -17,58 +17,64 @@ body[data-window="onboarding"] #app {
 }
 
 :root {
-  --onboarding-window-bg: #f5f5f7;
-  --onboarding-text: #1d1d1f;
-  --onboarding-text-secondary: rgba(60, 60, 67, 0.72);
-  --onboarding-text-tertiary: rgba(60, 60, 67, 0.52);
-  --onboarding-card-bg: rgba(255, 255, 255, 0.82);
-  --onboarding-card-border: rgba(0, 0, 0, 0.06);
-  --onboarding-code-bg: #ebebed;
-  --onboarding-code-toolbar: #e3e3e6;
-  --onboarding-info-bg: rgba(255, 255, 255, 0.55);
-  --onboarding-primary: #007aff;
-  --onboarding-primary-hover: #0066d6;
+  --onboarding-window-bg: #F7F4EE;
+  --onboarding-text: #1B1713;
+  --onboarding-text-secondary: #6B5E52;
+  --onboarding-text-tertiary: #6B5E52;
+  --onboarding-card-bg: #FFFFFF;
+  --onboarding-card-border: #DDD4C8;
+  --onboarding-code-bg: #EFEAE1;
+  --onboarding-code-toolbar: #E5DED2;
+  --onboarding-info-bg: #FAF8F4;
+  --onboarding-primary: #3F3830;
+  --onboarding-primary-hover: #322C26;
+  --onboarding-on-primary: #F9F7F2;
+  --onboarding-error: #B83226;
   --onboarding-radius-card: 16px;
   --onboarding-radius-button: 12px;
   --onboarding-radius-icon: 18px;
   --onboarding-margin: 48px;
   --onboarding-section-gap: 32px;
-  --onboarding-focus-ring: #007aff;
-  --onboarding-folder-accent: #5ac8fa;
+  --onboarding-focus-ring: #3F3830;
+  --onboarding-folder-accent: #5C4A3A;
   color-scheme: light dark;
 }
 
 :root[data-theme="dark"] {
-  --onboarding-window-bg: #1c1c1e;
-  --onboarding-text: #f5f5f7;
-  --onboarding-text-secondary: rgba(235, 235, 245, 0.72);
-  --onboarding-text-tertiary: rgba(235, 235, 245, 0.62);
-  --onboarding-card-bg: rgba(44, 44, 46, 0.82);
-  --onboarding-card-border: rgba(255, 255, 255, 0.08);
-  --onboarding-code-bg: #2c2c2e;
-  --onboarding-code-toolbar: #3a3a3c;
-  --onboarding-info-bg: rgba(44, 44, 46, 0.65);
-  --onboarding-primary: #0a84ff;
-  --onboarding-primary-hover: #409cff;
-  --onboarding-focus-ring: #0a84ff;
-  --onboarding-folder-accent: #64d2ff;
+  --onboarding-window-bg: #1C1A17;
+  --onboarding-text: #F5F2EB;
+  --onboarding-text-secondary: #B3A89C;
+  --onboarding-text-tertiary: rgba(179, 168, 156, 0.78);
+  --onboarding-card-bg: #26231F;
+  --onboarding-card-border: #38332D;
+  --onboarding-code-bg: #211E1B;
+  --onboarding-code-toolbar: #2E2A25;
+  --onboarding-info-bg: #211E1B;
+  --onboarding-primary: #E8C99A;
+  --onboarding-primary-hover: #F0D7B0;
+  --onboarding-on-primary: #1C1A17;
+  --onboarding-error: #F2796E;
+  --onboarding-focus-ring: #E8C99A;
+  --onboarding-folder-accent: #E8C99A;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
-    --onboarding-window-bg: #1c1c1e;
-    --onboarding-text: #f5f5f7;
-    --onboarding-text-secondary: rgba(235, 235, 245, 0.72);
-    --onboarding-text-tertiary: rgba(235, 235, 245, 0.62);
-    --onboarding-card-bg: rgba(44, 44, 46, 0.82);
-    --onboarding-card-border: rgba(255, 255, 255, 0.08);
-    --onboarding-code-bg: #2c2c2e;
-    --onboarding-code-toolbar: #3a3a3c;
-    --onboarding-info-bg: rgba(44, 44, 46, 0.65);
-    --onboarding-primary: #0a84ff;
-    --onboarding-primary-hover: #409cff;
-    --onboarding-focus-ring: #0a84ff;
-    --onboarding-folder-accent: #64d2ff;
+    --onboarding-window-bg: #1C1A17;
+    --onboarding-text: #F5F2EB;
+    --onboarding-text-secondary: #B3A89C;
+    --onboarding-text-tertiary: rgba(179, 168, 156, 0.78);
+    --onboarding-card-bg: #26231F;
+    --onboarding-card-border: #38332D;
+    --onboarding-code-bg: #211E1B;
+    --onboarding-code-toolbar: #2E2A25;
+    --onboarding-info-bg: #211E1B;
+    --onboarding-primary: #E8C99A;
+    --onboarding-primary-hover: #F0D7B0;
+    --onboarding-on-primary: #1C1A17;
+    --onboarding-error: #F2796E;
+    --onboarding-focus-ring: #E8C99A;
+    --onboarding-folder-accent: #E8C99A;
   }
 }
 
@@ -118,7 +124,7 @@ body[data-window="onboarding"] #app {
 }
 
 .onboarding-error {
-  color: #ff3b30;
+  color: var(--onboarding-error);
 }
 
 .onboarding-actions-install {
@@ -195,8 +201,9 @@ body[data-window="onboarding"] #app {
 
 .onboarding-title {
   margin: 0;
-  font-size: 34px;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 36px;
+  font-weight: 400;
   line-height: 1.12;
   letter-spacing: -0.02em;
   color: var(--onboarding-text);
@@ -247,7 +254,7 @@ body[data-window="onboarding"] #app {
   height: 128px;
   border-radius: var(--onboarding-radius-icon);
   object-fit: contain;
-  animation: onboarding-icon-breathe 3s ease-in-out infinite;
+  animation: onboarding-icon-breathe 3s ease-in-out 2 forwards;
 }
 
 .onboarding-icon-label {
@@ -262,7 +269,7 @@ body[data-window="onboarding"] #app {
   align-items: center;
   gap: 4px;
   color: var(--onboarding-text-tertiary);
-  animation: onboarding-arrow-pulse 2.2s ease-in-out infinite;
+  animation: onboarding-arrow-pulse 2.2s ease-in-out 2 forwards;
 }
 
 .onboarding-arrow-col svg {
@@ -374,11 +381,7 @@ body[data-window="onboarding"] #app {
 }
 
 .onboarding-code-body .cmd {
-  color: #30d158;
-}
-
-:root[data-theme="dark"] .onboarding-code-body .cmd {
-  color: #32d74b;
+  color: var(--status-success);
 }
 
 .onboarding-info-card {
@@ -464,8 +467,18 @@ body[data-window="onboarding"] #app {
 
 .onboarding-steps-list li.done .onboarding-step-badge {
   background: var(--onboarding-primary);
-  color: #fff;
+  color: var(--onboarding-on-primary);
   border-color: transparent;
+}
+
+.onboarding-step-badge-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onboarding-step-badge-inner.confirm {
+  animation: onboarding-badge-confirm 180ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
 
 .onboarding-step-content {
@@ -496,7 +509,7 @@ body[data-window="onboarding"] #app {
 .onboarding-btn-primary {
   font-size: 15px;
   font-weight: 600;
-  color: #fff;
+  color: var(--onboarding-on-primary);
   background: var(--onboarding-primary);
   border: none;
   border-radius: var(--onboarding-radius-button);
@@ -520,7 +533,7 @@ body[data-window="onboarding"] #app {
 
 .onboarding-btn-primary[aria-busy="true"] {
   cursor: wait;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 45%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--onboarding-on-primary) 45%, transparent);
 }
 
 .onboarding-btn-primary[aria-busy="true"]:disabled {
@@ -595,6 +608,11 @@ body[data-window="onboarding"] #app {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes onboarding-badge-confirm {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 @media (max-height: 680px) {
   :root {
     --onboarding-margin: 28px;
@@ -644,7 +662,8 @@ body[data-window="onboarding"] #app {
 
   .onboarding-icon-img,
   .onboarding-arrow-col,
-  .onboarding-folder-icon {
+  .onboarding-folder-icon,
+  .onboarding-step-badge-inner.confirm {
     animation: none !important;
   }
 

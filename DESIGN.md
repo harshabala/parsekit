@@ -11,9 +11,9 @@ colors:
   surface-elevated: "#FFFFFF"
   border: "#B8A99A"
   link: "#5C4A3A"
-  status-success: "#2F8A4A"
-  status-error: "#C23B2E"
-  status-warning: "#C9892A"
+  status-success: "#236F3A"
+  status-error: "#B83226"
+  status-warning: "#966113"
   dark-bg: "#1C1A17"
   dark-ink: "#F5F2EB"
   dark-accent: "#E8C99A"
@@ -24,6 +24,12 @@ typography:
     fontWeight: 400
     lineHeight: 1.2
     letterSpacing: "-0.015em"
+  hero-metric:
+    fontFamily: "JetBrains Mono, SF Mono, Menlo, monospace"
+    fontSize: "19px"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.025em"
   body:
     fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif"
     fontSize: "0.875rem"
@@ -42,10 +48,30 @@ typography:
     fontWeight: 500
     lineHeight: 1.25
     letterSpacing: "0.01em"
+  label-compact:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+    lineHeight: 1.25
+    letterSpacing: "0.01em"
+  onboarding-display:
+    fontFamily: "Instrument Serif, Georgia, Times New Roman, serif"
+    fontSize: "36px"
+    fontWeight: 400
+    lineHeight: 1.12
+    letterSpacing: "-0.02em"
+  onboarding-body:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Segoe UI, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: "normal"
 rounded:
+  micro: "2px"
   sm: "6px"
   md: "8px"
   lg: "12px"
+  shell: "14px"
   pill: "999px"
 spacing:
   xs: "4px"
@@ -84,6 +110,12 @@ components:
 ParseKit is a **product-register** macOS menu-bar tool: design serves conversion, not marketing spectacle. Visual system is **Bone White, Pressed** — warm restrained neutrals, charcoal primary, native SF Pro body, Instrument Serif only for display (app title / about). Motion is short (120–180ms), ease-out, interruptible, reduced-motion aware. Identity lives in craft density and privacy posture, not loud color.
 
 Canonical tokens: `src/index.css` (`:root`, `[data-theme]`, system dark). Brand narrative: `brand.md`. Product brief: `PRODUCT.md`.
+
+### Documented Exceptions
+- **Instrument Serif** (`src/index.css` `@font-face`): Intentional bundled display font (SIL OFL 1.1), used solely for app title, settings/about headers, and onboarding H1.
+- **macOS traffic light dots** (`src/onboarding.css` `#ff5f57`, `#febc2e`, `#28c840`): Authentic OS chrome inside the Gatekeeper terminal preview card.
+- **Micro-radii (`1–4px`)**: Permitted for heatmap cells, swatches, progress tracks, dot grids, scrollbar thumbs, and focus rings; popover window shell uses `14px`.
+- **Compact popover label (`11px`) & standalone onboarding window scale (`15px`, `17px`, `28px`, `36px`)**: Intentional density split between the `360×520` menu-bar popover and the `900×600` first-run window.
 
 ## Colors
 

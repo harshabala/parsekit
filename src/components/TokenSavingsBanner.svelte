@@ -44,15 +44,25 @@
 </script>
 
 {#if show}
-  <button
-    type="button"
-    class="token-savings-banner"
-    aria-label={label}
-    title={t("tokenSavings.bannerHint")}
-    in:fade={fadeInParams}
-    out:fade={fadeOutParams}
-    onclick={() => onOpenDetails?.()}
-  >
-    {label}
-  </button>
+  <div class="token-savings-banner-wrap">
+    <button
+      type="button"
+      class="token-savings-banner"
+      aria-label={label}
+      title={t("tokenSavings.bannerHint")}
+      in:fade={fadeInParams}
+      out:fade={fadeOutParams}
+      onclick={() => onOpenDetails?.()}
+    >
+      <span class="token-savings-dots" aria-hidden="true">
+        <span style="opacity: 0.3"></span>
+        <span style="opacity: 0.6"></span>
+        <span style="opacity: 1"></span>
+        <span style="opacity: 0.5"></span>
+        <span style="opacity: 1"></span>
+        <span style="opacity: 0.75"></span>
+      </span>
+      <span>{label}</span>
+    </button>
+  </div>
 {/if}

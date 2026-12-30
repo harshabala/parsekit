@@ -38,6 +38,8 @@ export interface ParseEvent {
   /** Present on `token_savings` events */
   file_type?: string;
   tokens_saved?: number;
+  baseline_tokens?: number;
+  output_tokens?: number;
   pages_unlocked?: number;
   documents_unlocked?: number;
 }

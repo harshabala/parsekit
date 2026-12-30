@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -17,11 +17,11 @@ use crate::sidecar_helpers::{resolve_sidecar, validate_output_format};
 
 pub const AUTO_CONVERT_SETTINGS_KEY: &str = "autoConvertOnCopy";
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct ClipboardWatchState {
-    pub auto_convert_enabled: AtomicBool,
-    last_clipboard_signature: Mutex<String>,
-    converting: AtomicBool,
+    pub auto_convert_enabled: Arc<AtomicBool>,
+    last_clipboard_signature: Arc<Mutex<String>>,
+    converting: Arc<AtomicBool>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -242,6 +242,19 @@ pub fn run_clipboard_convert_with_notification(title: &str, success_body: &str, 
     }
 }
 
+/// Fast, zero-subprocess macOS pasteboard revision counter.
+#[cfg(target_os = "macos")]
+fn pasteboard_change_count() -> Option<isize> {
+    use objc2_app_kit::NSPasteboard;
+    let pb = NSPasteboard::generalPasteboard();
+    Some(pb.changeCount())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn pasteboard_change_count() -> Option<isize> {
+    None
+}
+
 pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
     let state = app.state::<ClipboardWatchState>().inner().clone();
     state
@@ -249,13 +262,22 @@ pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
         .store(read_auto_convert_from_settings(), Ordering::SeqCst);
 
     thread::spawn(move || {
+        let mut last_change_count = pasteboard_change_count();
         loop {
-            thread::sleep(Duration::from_millis(800));
-            if !state.auto_convert_enabled.load(Ordering::SeqCst) {
+            thread::sleep(Duration::from_millis(1500));
+            if !state.auto_convert_enabled.load(Ordering::Relaxed) {
                 continue;
             }
             if state.converting.load(Ordering::SeqCst) {
                 continue;
+            }
+
+            // On macOS, skip osascript entirely unless NSPasteboard.changeCount changed.
+            if let Some(current) = pasteboard_change_count() {
+                if last_change_count == Some(current) {
+                    continue;
+                }
+                last_change_count = Some(current);
             }
 
             let paths = get_clipboard_file_paths();
@@ -264,11 +286,6 @@ pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
             }
 
             let signature = paths.join("\n");
-            let supported = resolve_clipboard_supported_files();
-            if supported.is_empty() {
-                continue;
-            }
-
             let should_convert = {
                 let Ok(mut last) = state.last_clipboard_signature.lock() else {
                     continue;
@@ -284,6 +301,11 @@ pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
                 continue;
             }
 
+            let supported = crate::collect_supported_files(paths);
+            if supported.is_empty() {
+                continue;
+            }
+
             state.converting.store(true, Ordering::SeqCst);
             run_clipboard_convert_with_notification(
                 "ParseKit",
@@ -293,23 +315,6 @@ pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
             state.converting.store(false, Ordering::SeqCst);
         }
     });
-}
-
-impl Clone for ClipboardWatchState {
-    fn clone(&self) -> Self {
-        Self {
-            auto_convert_enabled: AtomicBool::new(
-                self.auto_convert_enabled.load(Ordering::SeqCst),
-            ),
-            last_clipboard_signature: Mutex::new(
-                self.last_clipboard_signature
-                    .lock()
-                    .map(|s| s.clone())
-                    .unwrap_or_default(),
-            ),
-            converting: AtomicBool::new(self.converting.load(Ordering::SeqCst)),
-        }
-    }
 }
 
 #[cfg(test)]

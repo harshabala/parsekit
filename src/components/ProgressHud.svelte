@@ -119,6 +119,8 @@
       <button
         type="button"
         class="progress-hud-stat-err"
+        in:fade={fadeInParams}
+        out:fade={fadeOutParams}
         onclick={() => {
           if (failedFiles[0]) toggleFailedDetail(failedFiles[0]);
         }}
@@ -128,7 +130,7 @@
     {/if}
   </div>
 
-  {#if isComplete}
+  {#if isComplete && !selectedError}
     <div class="progress-hud-complete" in:fade={fadeInParams} out:fade={fadeOutParams}>
       {#if tokensSaved > 0}
         <span class="progress-hud-tokens">
@@ -155,36 +157,40 @@
       in:fade={fadeInParams}
       out:fade={fadeOutParams}
     >
-      <button
-        type="button"
-        class="progress-hud-error-file"
-        onclick={() => toggleFailedDetail(selectedError)}
-        aria-describedby={selectedError.error ? "progress-hud-error-msg" : undefined}
-      >
-        {selectedError.name}
-      </button>
-      {#if selectedError.error}
-        <p class="progress-hud-error-msg" id="progress-hud-error-msg">{selectedError.error}</p>
-      {/if}
-      {#if isConverterDependencyError(selectedError.error ?? "")}
-        <button type="button" class="progress-hud-error-link" onclick={openFileSupport}>
-          {t("errors.openFileSupport")}
-        </button>
-      {/if}
-      {#if failedFiles.length > 1}
-        <div class="progress-hud-error-nav">
-          {#each failedFiles as file (file.id)}
-            <button
-              type="button"
-              class="progress-hud-error-chip"
-              class:active={file.id === selectedErrorId}
-              onclick={() => toggleFailedDetail(file)}
-            >
-              {file.name}
+      {#key selectedError.id}
+        <div in:fade={fadeInParams} out:fade={fadeOutParams}>
+          <button
+            type="button"
+            class="progress-hud-error-file"
+            onclick={() => toggleFailedDetail(selectedError)}
+            aria-describedby={selectedError.error ? "progress-hud-error-msg" : undefined}
+          >
+            {selectedError.name}
+          </button>
+          {#if selectedError.error}
+            <p class="progress-hud-error-msg" id="progress-hud-error-msg">{selectedError.error}</p>
+          {/if}
+          {#if isConverterDependencyError(selectedError.error ?? "")}
+            <button type="button" class="progress-hud-error-link" onclick={openFileSupport}>
+              {t("errors.openFileSupport")}
             </button>
-          {/each}
+          {/if}
+          {#if failedFiles.length > 1}
+            <div class="progress-hud-error-nav">
+              {#each failedFiles as file (file.id)}
+                <button
+                  type="button"
+                  class="progress-hud-error-chip"
+                  class:active={file.id === selectedErrorId}
+                  onclick={() => toggleFailedDetail(file)}
+                >
+                  {file.name}
+                </button>
+              {/each}
+            </div>
+          {/if}
         </div>
-      {/if}
+      {/key}
     </div>
   {/if}
 </div>

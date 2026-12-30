@@ -1,6 +1,7 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
   import { prefersReducedMotion } from "svelte/motion";
+  import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
   import { t } from "../lib/i18n.svelte";
   import { focusTrap } from "../lib/focusTrap";
   import { hintFadeIn, hintFadeOut } from "../lib/motion";
@@ -42,7 +43,10 @@
   use:focusTrap={{ restoreFocus: false }}
 >
   <div class="settings-header">
-    <button type="button" class="settings-back-btn" onclick={() => onClose()}>{t("history.back")}</button>
+    <button type="button" class="settings-back-btn" onclick={() => onClose()}>
+      <ArrowLeftIcon size={14} weight="regular" aria-hidden="true" />
+      <span>{t("history.back")}</span>
+    </button>
     <span class="settings-header-title" id="history-title">{t("history.title")}</span>
   </div>
 

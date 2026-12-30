@@ -1,90 +1,74 @@
 <p align="center">
-  <img src="assets/branding/app-icon.png" alt="ParseKit" width="96" height="96">
+  <img src="assets/branding/app-icon.png" alt="ParseKit" width="88" height="88">
 </p>
 
 <h1 align="center">ParseKit</h1>
 
 <p align="center">
-  <strong>Documents → clean Markdown, on your Mac.</strong><br>
-  Menu bar · offline · no accounts · no API keys
+  Turn PDFs, Office docs, and images into clean Markdown, text, or JSON — right on your Mac.<br>
+  Menu bar app · Built-in OCR · Zero cloud
 </p>
 
 <p align="center">
-  <a href="https://github.com/harshabala/parsekit/releases/latest/download/ParseKit_0.2.13_aarch64.dmg"><strong>↓ Download for Mac (Apple Silicon)</strong></a>
-  &nbsp;·&nbsp;
-  <a href="docs/INSTALL.md">Install guide</a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/harshabala/parsekit/releases/latest">Releases</a>
+  <a href="https://github.com/harshabala/parsekit/releases/latest/download/ParseKit_0.2.14_aarch64.dmg"><strong>Download for Mac (Apple Silicon)</strong></a>
+  · <a href="docs/INSTALL.md">Install guide</a>
+  · <a href="https://github.com/harshabala/parsekit/releases/latest">Releases</a>
 </p>
 
 ## See it in action
 
 <table>
   <tr>
-    <td width="50%"><img src="assets/screenshots/convert-files.png" alt="ParseKit conversion screen with local output settings, format selection, and file drop area"><br><sub>Convert files locally</sub></td>
-    <td width="50%"><img src="assets/screenshots/completed-batch.png" alt="ParseKit completed batch screen showing successful conversions"><br><sub>See completed batches</sub></td>
+    <td width="50%"><img src="assets/screenshots/convert-files.png" alt="ParseKit Convert Files"><br><sub>1. Drop files to convert locally</sub></td>
+    <td width="50%"><img src="assets/screenshots/completed-batch.png" alt="ParseKit Completed Batch"><br><sub>2. Review results and token savings</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/screenshots/preferences.png" alt="ParseKit preferences for language, appearance, and automation"><br><sub>Make ParseKit yours</sub></td>
-    <td width="50%"><img src="assets/screenshots/file-support.png" alt="ParseKit file support settings showing PDF, LibreOffice, ImageMagick, and Tesseract OCR availability"><br><sub>Check file support</sub></td>
+    <td width="50%"><img src="assets/screenshots/preferences.png" alt="ParseKit Preferences"><br><sub>3. Customize language, theme, and shortcuts</sub></td>
+    <td width="50%"><img src="assets/screenshots/file-support.png" alt="ParseKit File Support"><br><sub>4. Check installed converters and OCR</sub></td>
   </tr>
 </table>
 
----
+### Step-by-step: how it looks and feels
 
-## What it does
+1. **Convert Files** — Click the menu-bar icon to open the compact `360×520` popover. Pick an output folder, choose `TXT`, `MD`, or `JSON` (with automatic OCR for scans), drop files or folders, and click **Convert Files**.
+2. **Processing & Results** — Track live progress in the popover or the `280×120` floating HUD. When finished, switch between **This batch** and **All time** in the Scoreboard to see real token savings and your local 48-day activity heatmap, then **Open Output** or **Copy Last File**.
+3. **Preferences** — Switch between `English`, `中文`, and `Español`, choose `Light`, `Dark`, or `System` appearance, toggle **Launch at Login**, **Auto-convert on Copy**, and the **Floating Progress HUD**, or set your global shortcut (`⌃⇧M`).
+4. **File Support** — See which converters are ready (`PDF` and `Tesseract OCR` are built in; `LibreOffice` and `ImageMagick` are optional with one-click copyable install commands), adjust OCR language and threads, and jump to **About ParseKit**.
 
-Drop PDFs, Word, Excel, PowerPoint, or images into the menu-bar app. ParseKit converts them **locally** to Markdown, plain text, or JSON — ready for ChatGPT, Claude, notes apps, or RAG pipelines.
+## Why ParseKit
 
-Nothing is uploaded. Your files stay on your Mac.
+Drop any file or folder into the menu bar. ParseKit converts it on your Mac into clean `.md`, `.txt`, or `.json`—ready for Claude, ChatGPT, Obsidian, or local AI workflows.
 
-| You get | Details |
-| --- | --- |
-| **Local conversion** | PDF, Office, images → `.md` / `.txt` / `.json` |
-| **OCR** | Scanned pages become real text |
-| **Finder Quick Action** | Right-click → Parse to Markdown |
-| **Hotkey + clipboard** | Global shortcut (⌃⇧M) |
-| **CLI** | `parsekit convert` for scripts and agents |
-| **Updates** | In-app install when a new version ships |
+- **100% local.** Your files never leave your Mac. No accounts, no uploads, no tracking.
+- **Built-in PDF & OCR.** PDFs work out of the box, including scanned pages via Tesseract OCR.
+- **Broad format support.** Handles Word, PowerPoint, and images automatically when LibreOffice or ImageMagick are installed. Check **Settings → File Support** anytime.
+- **Fits your workflow.** Use the menu bar drop zone, Finder Quick Actions, a global shortcut (`⌃⇧M`), auto-convert on copy, or the `parsekit` CLI.
 
-PDF works out of the box. Word/PowerPoint need [LibreOffice](https://www.libreoffice.org/download/); images need ImageMagick (`brew install imagemagick`). Settings → File Support shows what’s missing.
+## Install
 
-## Install (1 minute)
+1. Download **[ParseKit_0.2.14_aarch64.dmg](https://github.com/harshabala/parsekit/releases/latest/download/ParseKit_0.2.14_aarch64.dmg)** (macOS 12+, Apple Silicon).
+2. Drag **ParseKit** to your **Applications** folder.
+3. Open ParseKit and click the icon in your top-right menu bar.
 
-1. [Download the DMG](https://github.com/harshabala/parsekit/releases/latest/download/ParseKit_0.2.13_aarch64.dmg)
-2. Open it → drag **ParseKit** to **Applications**
-3. Open from Applications → look for the icon in the **menu bar** (top right)
-
-First launch may be blocked by Gatekeeper (the app isn’t notarized yet). Fix once:
+If macOS blocks the first launch (the app is not notarized yet), run this once in Terminal:
 
 ```bash
 xattr -cr /Applications/ParseKit.app
 ```
 
-Or right-click → **Open**, or use **Settings → General → Copy fix command**. Full steps: [docs/INSTALL.md](docs/INSTALL.md).
+See [docs/INSTALL.md](docs/INSTALL.md) for full details.
 
-## How people use it
+## CLI
 
-- **Paste into AI** — convert a scan or contract, copy clean Markdown into Claude/ChatGPT  
-- **Batch prep** — drop a folder of client docs, convert once, feed the output folder into a project or RAG index  
-- **Agent workflow** — `parsekit convert spec.pdf --out /tmp/spec.md` before loading a PDF into context  
+Use ParseKit in scripts or AI agent workflows:
 
-More: [skills/parsekit/SKILL.md](skills/parsekit/SKILL.md) · [AGENTS.md](AGENTS.md)
+```bash
+parsekit convert report.pdf --out ./out/report.md
+```
 
-## Privacy
+## Built with
 
-Files, OCR, and conversion never leave your Mac. No telemetry. Network only for optional app updates and first-time OCR language packs.
-
-## Product metrics (local-first)
-
-| Metric | Definition | Storage |
-|--------|------------|---------|
-| **Activation** | First batch with at least one successful file | `activatedAt` in the Tauri settings store |
-| **Tokens saved** | `max(0, baseline − output)` with `cl100k_base`. A PDF with a text layer uses that text as the baseline. Other types use the published reduction ratio, which is 0.0 on every fixture, so no saving is claimed. The app's long ChatGPT message is 800 tokens and is marked approximate. | On-disk token stats |
-| **Today / all-time** | Calendar-day and lifetime sums of token events | Same |
-| **Success rate** | Successful vs failed files across the last 20 jobs | `jobOutcomesV1` in the settings store (counts only) |
-
-The published fixture benchmark records 0.0% reduction on every file, and ParseKit's output was larger than the naive baseline. Structure is the value, not a smaller token count. Reproduce the published figures with `node scripts/reproduce_published_numbers.mjs`. Stored only on this device. Never uploaded. See [`docs/benchmark-results.md`](docs/benchmark-results.md).
+ParseKit is a native macOS app built with [Tauri](https://tauri.app), [Rust](https://www.rust-lang.org), [Svelte](https://svelte.dev), and [LiteParse](https://github.com/run-llama/liteparse). It only connects to the internet if you check for updates or download an OCR language pack.
 
 ## Develop
 
@@ -96,12 +80,7 @@ npm run build:sidecar
 npm run tauri dev
 ```
 
-Checks: `npm test` (Vitest), `npm run check` (svelte-check), `npm run build` (frontend bundle). Requires Node, Rust, and Tauri prerequisites.
-
-Release process: [docs/RELEASING.md](docs/RELEASING.md) · Benchmarks: [docs/benchmark-results.md](docs/benchmark-results.md)
-
 ## Credits
 
-Created by [Harsha Balakrishnan](https://github.com/harshabala).  
-Powered by [LiteParse](https://github.com/run-llama/liteparse) · [Tauri](https://tauri.app) · [Svelte](https://svelte.dev)  
-License: [Apache-2.0](LICENSE)
+Created by [Harsha Balakrishnan](https://github.com/harshabala).
+Licensed under [Apache-2.0](LICENSE).

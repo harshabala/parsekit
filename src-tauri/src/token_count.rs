@@ -12,6 +12,8 @@ const BENCHMARK_RATIOS_JSON: &str = include_str!("../../scripts/benchmark-ratios
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TokenSavings {
     pub tokens_saved: u64,
+    pub baseline_tokens: u64,
+    pub output_tokens: u64,
     pub pages_unlocked: u64,
     pub documents_unlocked: u64,
     pub file_type: String,
@@ -124,6 +126,8 @@ pub fn compute_token_savings(
         let pages = pages_unlocked_from_result(parse_result);
         return TokenSavings {
             tokens_saved: 0,
+            baseline_tokens: output_tokens,
+            output_tokens,
             pages_unlocked: pages.max(1),
             documents_unlocked: 1,
             file_type,
@@ -139,6 +143,8 @@ pub fn compute_token_savings(
 
     TokenSavings {
         tokens_saved: tokens_saved_from_counts(baseline_tokens, output_tokens),
+        baseline_tokens,
+        output_tokens,
         pages_unlocked: 0,
         documents_unlocked: 0,
         file_type,

@@ -69,6 +69,9 @@ pub fn forward_argv_from_duplicate_instance() {
 
 fn drain_queue() -> Option<OpenQueueFile> {
     let path = queue_path().ok()?;
+    if !path.exists() {
+        return None;
+    }
     let raw = std::fs::read_to_string(&path).ok()?;
     if raw.trim().is_empty() {
         return None;
@@ -94,7 +97,7 @@ static DRAIN_LOCK: Mutex<()> = Mutex::new(());
 pub fn start_open_queue_watcher(app: AppHandle) {
     std::thread::spawn(move || {
         loop {
-            std::thread::sleep(Duration::from_millis(800));
+            std::thread::sleep(Duration::from_millis(1500));
             let queue = if let Ok(_guard) = DRAIN_LOCK.lock() {
                 drain_queue()
             } else {

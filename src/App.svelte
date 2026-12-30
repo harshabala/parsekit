@@ -5,7 +5,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import { listen } from "@tauri-apps/api/event";
   import GearSixIcon from "phosphor-svelte/lib/GearSixIcon";
-  import XIcon from "phosphor-svelte/lib/XIcon";
+  import PowerIcon from "phosphor-svelte/lib/PowerIcon";
   import {
     hideProgressHudWindow,
     showProgressHudWindow,
@@ -147,7 +147,7 @@
 
   let configCollapsed = $state(false);
   let hasSuccessfulParse = $state(false);
-  let appVersion = $state("0.2.0");
+  let appVersion = $state("0.2.13");
   let tokenStats = $state<TokenStats | null>(null);
   let tokenStatsPeriod = $state<TokenStatsPeriod>(DEFAULT_TOKEN_STATS_PERIOD);
   let batchTokenSavings = $state<BatchTokenSavings>(createBatchTokenSavings());
@@ -819,6 +819,8 @@
               file: event.file,
               file_type: event.file_type,
               tokens_saved: event.tokens_saved,
+              baseline_tokens: event.baseline_tokens,
+              output_tokens: event.output_tokens,
               pages_unlocked: event.pages_unlocked,
               documents_unlocked: event.documents_unlocked,
             };
@@ -1074,7 +1076,6 @@
   <header class="main-header">
     <div class="main-header-brand">
       <span class="main-header-title">{t("app.name")}</span>
-      {#if appVersion}<span class="header-ver">{appVersion}</span>{/if}
     </div>
     <div class="header-actions">
       <button
@@ -1095,7 +1096,7 @@
         title={t("header.quit")}
         aria-label={t("header.quit")}
       >
-        <XIcon size={16} weight="bold" aria-hidden="true" />
+        <PowerIcon size={16} weight="regular" aria-hidden="true" />
       </button>
     </div>
   </header>

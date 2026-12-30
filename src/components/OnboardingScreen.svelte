@@ -127,7 +127,14 @@
         </div>
 
         {#if installError}
-          <p class="onboarding-helper onboarding-error" role="alert">{installError}</p>
+          <p
+            class="onboarding-helper onboarding-error"
+            role="alert"
+            in:fade={hintFadeInParams}
+            out:fade={hintFadeOutParams}
+          >
+            {installError}
+          </p>
         {/if}
 
         <p class="onboarding-helper">{t("onboarding.installHelper")}</p>
@@ -154,7 +161,14 @@
           </div>
         </div>
         {#if gatekeeperCopyError}
-          <p class="onboarding-helper onboarding-error" role="alert">{gatekeeperCopyError}</p>
+          <p
+            class="onboarding-helper onboarding-error"
+            role="alert"
+            in:fade={hintFadeInParams}
+            out:fade={hintFadeOutParams}
+          >
+            {gatekeeperCopyError}
+          </p>
         {/if}
       </div>
     {:else}
@@ -171,16 +185,26 @@
         <ol class="onboarding-steps-list">
           <li class:done={step1Done}>
             <span class="onboarding-step-badge" aria-hidden="true">
-              {#if step1Done}
-                <CheckIcon size={12} weight="bold" />
-              {:else}
-                1
-              {/if}
+              {#key step1Done}
+                <span class="onboarding-step-badge-inner" class:confirm={step1Done}>
+                  {#if step1Done}
+                    <CheckIcon size={12} weight="bold" />
+                  {:else}
+                    1
+                  {/if}
+                </span>
+              {/key}
             </span>
             <div class="onboarding-step-content">
               <span>{t("onboarding.stepOutput")}</span>
               {#if !step1Done}
-                <button type="button" class="onboarding-btn-secondary" onclick={onPickOutput}>
+                <button
+                  type="button"
+                  class="onboarding-btn-secondary"
+                  onclick={onPickOutput}
+                  in:fade={hintFadeInParams}
+                  out:fade={hintFadeOutParams}
+                >
                   {t("onboarding.chooseOutput")}
                 </button>
               {/if}

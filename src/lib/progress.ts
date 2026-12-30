@@ -15,6 +15,8 @@ export interface TokenSavingsEvent {
   file?: string;
   file_type?: string;
   tokens_saved?: number;
+  baseline_tokens?: number;
+  output_tokens?: number;
   pages_unlocked?: number;
   documents_unlocked?: number;
 }
@@ -22,12 +24,20 @@ export interface TokenSavingsEvent {
 /** Running totals for the current batch — used by the progress HUD (Task 14). */
 export interface BatchTokenSavings {
   tokensSaved: number;
+  baselineTokens: number;
+  outputTokens: number;
   pagesUnlocked: number;
   documentsUnlocked: number;
 }
 
 export function createBatchTokenSavings(): BatchTokenSavings {
-  return { tokensSaved: 0, pagesUnlocked: 0, documentsUnlocked: 0 };
+  return {
+    tokensSaved: 0,
+    baselineTokens: 0,
+    outputTokens: 0,
+    pagesUnlocked: 0,
+    documentsUnlocked: 0,
+  };
 }
 
 export function applyTokenSavingsEvent(
@@ -37,6 +47,10 @@ export function applyTokenSavingsEvent(
   return {
     tokensSaved:
       batch.tokensSaved + Math.max(0, Math.floor(event.tokens_saved ?? 0)),
+    baselineTokens:
+      batch.baselineTokens + Math.max(0, Math.floor(event.baseline_tokens ?? 0)),
+    outputTokens:
+      batch.outputTokens + Math.max(0, Math.floor(event.output_tokens ?? 0)),
     pagesUnlocked:
       batch.pagesUnlocked + Math.max(0, Math.floor(event.pages_unlocked ?? 0)),
     documentsUnlocked:

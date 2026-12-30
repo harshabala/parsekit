@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { invoke } from "@tauri-apps/api/core";
   import { Command } from "@tauri-apps/plugin-shell";
+  import ArrowLeftIcon from "phosphor-svelte/lib/ArrowLeftIcon";
   import { t } from "../lib/i18n.svelte";
   import { focusTrap } from "../lib/focusTrap";
 
@@ -13,7 +14,7 @@
     onClose: (options?: { instant?: boolean }) => void;
   } = $props();
 
-  let version = $state("0.2.0");
+  let version = $state("0.2.13");
 
   onMount(async () => {
     try {
@@ -50,7 +51,10 @@
   use:focusTrap={{ restoreFocus: false }}
 >
   <div class="settings-header">
-    <button type="button" class="settings-back-btn" onclick={() => onClose()}>{t("about.back")}</button>
+    <button type="button" class="settings-back-btn" onclick={() => onClose()}>
+      <ArrowLeftIcon size={14} weight="regular" aria-hidden="true" />
+      <span>{t("about.back")}</span>
+    </button>
     <span class="settings-header-title" id="about-title">{t("about.title")}</span>
   </div>
 
