@@ -144,6 +144,8 @@ describe("applyTokenSavingsEvent", () => {
     });
     expect(batch).toEqual({
       tokensSaved: 120,
+      baselineTokens: 0,
+      outputTokens: 0,
       pagesUnlocked: 2,
       documentsUnlocked: 1,
     });

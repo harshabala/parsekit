@@ -70,6 +70,8 @@ parsekit convert report.pdf --out ./out/report.md
 
 ParseKit is a native macOS app built with [Tauri](https://tauri.app), [Rust](https://www.rust-lang.org), [Svelte](https://svelte.dev), and [LiteParse](https://github.com/run-llama/liteparse). It only connects to the internet if you check for updates or download an OCR language pack.
 
+Local token counts use `cl100k_base` (`max(0, baseline − output)`); the approximate long ChatGPT message is 800 tokens. Published benchmark fixtures show 0.0% reduction — see [docs/benchmark-results.md](docs/benchmark-results.md).
+
 ## Develop
 
 ```bash
