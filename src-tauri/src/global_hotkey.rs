@@ -34,8 +34,9 @@ tell application "Finder"
     if sel is {} then return ""
     set out to ""
     repeat with itemRef in sel
-        set end of out to (POSIX path of (itemRef as alias)) & linefeed
+        set out to out & (POSIX path of (itemRef as alias)) & linefeed
     end repeat
+    if out is "" then return ""
     return text 1 thru -2 of out
 end tell
 "#;

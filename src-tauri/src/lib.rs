@@ -562,19 +562,22 @@ async fn pick_output_folder(
 
 #[cfg(target_os = "macos")]
 fn detect_apple_silicon() -> bool {
-    std::process::Command::new("sysctl")
-        .arg("-n")
-        .arg("machdep.cpu.brand_string")
-        .output()
-        .map(|o| {
-            let output = String::from_utf8_lossy(&o.stdout);
-            output.contains("Apple")
-                || output.contains("M1")
-                || output.contains("M2")
-                || output.contains("M3")
-                || output.contains("M4")
-        })
-        .unwrap_or(false)
+    static IS_APPLE_SILICON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *IS_APPLE_SILICON.get_or_init(|| {
+        std::process::Command::new("sysctl")
+            .arg("-n")
+            .arg("machdep.cpu.brand_string")
+            .output()
+            .map(|o| {
+                let output = String::from_utf8_lossy(&o.stdout);
+                output.contains("Apple")
+                    || output.contains("M1")
+                    || output.contains("M2")
+                    || output.contains("M3")
+                    || output.contains("M4")
+            })
+            .unwrap_or(false)
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -992,7 +995,18 @@ fn path_stays_within_base(base_dir: &std::path::Path, target: &std::path::Path) 
 /// Returns the full path of the written file.
 #[tauri::command]
 fn save_error_report(dir: String, file_name: String, contents: String) -> Result<String, String> {
+    const MAX_REPORT_BYTES: usize = 2 * 1024 * 1024;
+    if contents.len() > MAX_REPORT_BYTES {
+        return Err("Report is too large".into());
+    }
     let safe_name = sanitize_report_file_name(&file_name)?;
+    let ext_ok = std::path::Path::new(&safe_name)
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("txt") || e.eq_ignore_ascii_case("log"));
+    if !ext_ok {
+        return Err("Report file must end in .txt or .log".into());
+    }
     let mut path = std::path::PathBuf::from(&dir);
     if !path.is_dir() {
         // Fall back to ~/Downloads if the original output dir is gone.
@@ -1008,13 +1022,28 @@ fn save_error_report(dir: String, file_name: String, contents: String) -> Result
     let base_dir = path.clone();
     path.push(&safe_name);
     path_stays_within_base(&base_dir, &path)?;
-    std::fs::write(&path, contents).map_err(|e| format!("Could not write report: {e}"))?;
+    {
+        use std::io::Write;
+        if let Ok(meta) = std::fs::symlink_metadata(&path) {
+            if meta.file_type().is_symlink() {
+                return Err("Refusing to write through an existing symlink".into());
+            }
+        }
+        // `create_new(true)` opens with O_CREAT | O_EXCL, atomically refusing existing files and symlinks.
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|e| format!("Could not write report: {e}"))?;
+        file.write_all(contents.as_bytes())
+            .map_err(|e| format!("Could not write report: {e}"))?;
+    }
     let path_str = path.to_string_lossy().to_string();
     #[cfg(target_os = "macos")]
     {
         if let Ok(canonical) = validate_user_path(&path_str) {
             let _ = std::process::Command::new("open")
-                .arg("-R")
+                .args(["-R", "--"])
                 .arg(canonical)
                 .spawn();
         }
@@ -1073,19 +1102,33 @@ fn copy_text_to_clipboard(text: String) -> Result<(), String> {
 
 /// Read a batch output file and copy its text. Capped so a huge file cannot stall the panel.
 #[tauri::command]
-fn copy_output_file_to_clipboard(path: String) -> Result<(), String> {
-    const MAX_BYTES: u64 = 8 * 1024 * 1024;
-    let canonical = validate_user_path(&path)?;
-    if !canonical.is_file() {
-        return Err("Output is not a file".into());
-    }
-    let meta = std::fs::metadata(&canonical).map_err(|e| format!("Could not read output: {e}"))?;
-    if meta.len() > MAX_BYTES {
-        return Err("Output is too large to copy".into());
-    }
-    let text =
-        std::fs::read_to_string(&canonical).map_err(|e| format!("Could not read output: {e}"))?;
-    copy_text_to_system_clipboard(&text)
+async fn copy_output_file_to_clipboard(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        const MAX_BYTES: u64 = 8 * 1024 * 1024;
+        let canonical = validate_user_path(&path)?;
+        if !canonical.is_file() {
+            return Err("Output is not a file".into());
+        }
+        let ext_ok = canonical
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|ext| {
+                matches!(ext.to_ascii_lowercase().as_str(), "md" | "txt" | "json")
+            });
+        if !ext_ok {
+            return Err("Only .md, .txt, and .json output files can be copied".into());
+        }
+        let meta =
+            std::fs::metadata(&canonical).map_err(|e| format!("Could not read output: {e}"))?;
+        if meta.len() > MAX_BYTES {
+            return Err("Output is too large to copy".into());
+        }
+        let text = std::fs::read_to_string(&canonical)
+            .map_err(|e| format!("Could not read output: {e}"))?;
+        copy_text_to_system_clipboard(&text)
+    })
+    .await
+    .map_err(|e| format!("copy_output_file_to_clipboard failed: {e}"))?
 }
 
 #[tauri::command]
@@ -1267,15 +1310,22 @@ fn set_launch_at_login(enabled: bool) -> Result<(), String> {
     if enabled {
         std::fs::create_dir_all(&plist_dir).map_err(|e| e.to_string())?;
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        let exe_escaped = exe
+            .display()
+            .to_string()
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&apos;");
         let plist = format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>com.harshabala.parsekit</string>
-  <key>ProgramArguments</key><array><string>{}</string></array>
+  <key>ProgramArguments</key><array><string>{exe_escaped}</string></array>
   <key>RunAtLoad</key><true/>
-</dict></plist>"#,
-            exe.display()
+</dict></plist>"#
         );
         std::fs::write(&plist_path, plist).map_err(|e| e.to_string())?;
         let _ = Command::new("launchctl")
@@ -1299,9 +1349,14 @@ fn set_launch_at_login(_enabled: bool) -> Result<(), String> {
 #[tauri::command]
 fn open_in_finder(path: String) -> Result<(), String> {
     let canonical = validate_user_path(&path)?;
-    std::process::Command::new("open")
-        .arg(canonical)
-        .spawn()
+    let mut cmd = std::process::Command::new("open");
+    if canonical.is_dir() {
+        cmd.arg("--").arg(canonical);
+    } else {
+        // Reveal non-directories instead of launching them so .app/.command scripts never execute.
+        cmd.args(["-R", "--"]).arg(canonical);
+    }
+    cmd.spawn()
         .map_err(|e| format!("Failed to open in Finder: {}", e))?;
     Ok(())
 }
@@ -1525,9 +1580,7 @@ fn set_auto_convert_on_copy(
     state: State<'_, clipboard_convert::ClipboardWatchState>,
     enabled: bool,
 ) -> Result<(), String> {
-    state
-        .auto_convert_enabled
-        .store(enabled, std::sync::atomic::Ordering::SeqCst);
+    state.set_enabled(enabled);
     Ok(())
 }
 

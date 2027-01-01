@@ -27,8 +27,9 @@ try
     if class of raw is list then
         set out to ""
         repeat with f in raw
-            set end of out to (POSIX path of f) & linefeed
+            set out to out & (POSIX path of f) & linefeed
         end repeat
+        if out is "" then return ""
         return text 1 thru -2 of out
     else
         return POSIX path of raw

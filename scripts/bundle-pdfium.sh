@@ -34,6 +34,13 @@ if [[ -z "${SRC:-}" ]]; then
 fi
 
 mkdir -p "$DEST"
-cp "$SRC" "$DEST/libpdfium.dylib"
-chmod 644 "$DEST/libpdfium.dylib"
-echo "Bundled libpdfium.dylib → $DEST/libpdfium.dylib (from $SRC)"
+TARGET_FILE="$DEST/libpdfium.dylib"
+if [[ "$SRC" -ef "$TARGET_FILE" ]]; then
+  echo "libpdfium.dylib already in place at $TARGET_FILE"
+  exit 0
+fi
+TMP_FILE="$DEST/.libpdfium.dylib.$$.tmp"
+cp "$SRC" "$TMP_FILE"
+chmod 644 "$TMP_FILE"
+mv -f "$TMP_FILE" "$TARGET_FILE"
+echo "Bundled libpdfium.dylib → $TARGET_FILE (from $SRC)"

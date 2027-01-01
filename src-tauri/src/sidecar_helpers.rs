@@ -133,7 +133,7 @@ pub fn extract_pdf_baseline_text(path: &Path) -> String {
 fn try_pdftotext(path: &Path) -> Option<String> {
     let path_str = path.to_string_lossy();
     let output = Command::new("pdftotext")
-        .args(["-layout", path_str.as_ref(), "-"])
+        .args(["-layout", "--", path_str.as_ref(), "-"])
         .output()
         .ok()?;
     if !output.status.success() {
@@ -231,15 +231,44 @@ pub fn decode_html_entities(input: &str) -> String {
         .replace("&apos;", "'")
         .replace("&#39;", "'")
         .replace("&#x27;", "'")
+        .replace("&#X27;", "'")
         .replace("&quot;", "\"")
+        .replace("&#34;", "\"")
         .replace("&lt;", "<")
+        .replace("&#60;", "<")
         .replace("&gt;", ">")
+        .replace("&#62;", ">")
         .replace("&nbsp;", " ")
+        .replace("&#160;", " ")
+        .replace("&ndash;", "–")
+        .replace("&mdash;", "—")
+        .replace("&hellip;", "…")
+        .replace("&#38;", "&")
         .replace("&amp;", "&")
+        .replace("&AMP;", "&")
+}
+
+fn is_fence_delimiter(line: &str) -> bool {
+    let t = line.trim_start();
+    t.starts_with("```") || t.starts_with("~~~")
+}
+
+fn is_list_item(line: &str) -> bool {
+    let t = line.trim_start();
+    if t.starts_with("- ") || t.starts_with("* ") || t.starts_with("+ ") {
+        return true;
+    }
+    let digits = t.bytes().take_while(|b| b.is_ascii_digit()).count();
+    if digits > 0 {
+        let rest = &t[digits..];
+        return rest.starts_with(". ") || rest.starts_with(") ");
+    }
+    false
 }
 
 /// Remove accidental common leading indentation (e.g. 4 spaces on normal prose)
-/// so Markdown renderers don't treat body text and headings as code blocks.
+/// so Markdown renderers don't treat body text and headings as code blocks,
+/// while preserving fenced code blocks and nested list indentation.
 pub fn dedent_markdown_page(input: &str) -> String {
     let min_indent = input
         .lines()
@@ -248,6 +277,7 @@ pub fn dedent_markdown_page(input: &str) -> String {
         .min()
         .unwrap_or(0);
 
+    let mut in_fence = false;
     let out: Vec<String> = input
         .lines()
         .map(|line| {
@@ -260,10 +290,17 @@ pub fn dedent_markdown_page(input: &str) -> String {
             } else {
                 trimmed
             };
-            // Also collapse stray 4+ leading spaces on non-list lines that would
+            if is_fence_delimiter(stripped) {
+                in_fence = !in_fence;
+                return stripped.to_string();
+            }
+            if in_fence {
+                return stripped.to_string();
+            }
+            // Collapse stray 4+ leading spaces on non-list lines that would
             // render as indented <pre><code> blocks in CommonMark.
             let leading = stripped.bytes().take_while(|b| *b == b' ').count();
-            if leading >= 4 {
+            if leading >= 4 && !is_list_item(stripped) {
                 stripped.trim_start().to_string()
             } else {
                 stripped.to_string()
@@ -294,22 +331,29 @@ fn normalize_running_line(line: &str) -> String {
     out
 }
 
+fn is_candidate_running_line(norm: &str) -> bool {
+    norm.chars().filter(|c| c.is_alphanumeric()).count() >= 3
+}
+
 /// Drop running headers/footers that repeat verbatim (after digit normalization)
 /// on the first or last non-empty line of at least 3 pages.
+/// Header and footer counts are tracked separately, and at most 1 line is
+/// stripped per edge per page so structural separators (`----`) stay intact.
 pub fn strip_repeated_headers_footers(pages: Vec<String>) -> Vec<String> {
     if pages.len() < 3 {
         return pages;
     }
     use std::collections::HashMap;
-    let mut edge_counts: HashMap<String, usize> = HashMap::new();
+    let mut header_counts: HashMap<String, usize> = HashMap::new();
+    let mut footer_counts: HashMap<String, usize> = HashMap::new();
     for page in &pages {
         let non_empty: Vec<&str> = page.lines().filter(|l| !l.trim().is_empty()).collect();
         if let Some(first) = non_empty.first() {
-            *edge_counts.entry(normalize_running_line(first)).or_insert(0) += 1;
+            *header_counts.entry(normalize_running_line(first)).or_insert(0) += 1;
         }
         if non_empty.len() > 1 {
             if let Some(last) = non_empty.last() {
-                *edge_counts.entry(normalize_running_line(last)).or_insert(0) += 1;
+                *footer_counts.entry(normalize_running_line(last)).or_insert(0) += 1;
             }
         }
     }
@@ -317,20 +361,20 @@ pub fn strip_repeated_headers_footers(pages: Vec<String>) -> Vec<String> {
         .into_iter()
         .map(|page| {
             let mut lines: Vec<&str> = page.lines().collect();
-            while let Some(first) = lines.iter().position(|l| !l.trim().is_empty()) {
+            if let Some(first) = lines.iter().position(|l| !l.trim().is_empty()) {
                 let norm = normalize_running_line(lines[first]);
-                if edge_counts.get(&norm).copied().unwrap_or(0) >= 3 && norm.len() >= 4 {
+                if is_candidate_running_line(&norm)
+                    && header_counts.get(&norm).copied().unwrap_or(0) >= 3
+                {
                     lines.remove(first);
-                } else {
-                    break;
                 }
             }
-            while let Some(last) = lines.iter().rposition(|l| !l.trim().is_empty()) {
+            if let Some(last) = lines.iter().rposition(|l| !l.trim().is_empty()) {
                 let norm = normalize_running_line(lines[last]);
-                if edge_counts.get(&norm).copied().unwrap_or(0) >= 3 && norm.len() >= 4 {
+                if is_candidate_running_line(&norm)
+                    && footer_counts.get(&norm).copied().unwrap_or(0) >= 3
+                {
                     lines.remove(last);
-                } else {
-                    break;
                 }
             }
             lines.join("\n").trim().to_string()

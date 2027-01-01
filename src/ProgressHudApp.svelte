@@ -17,25 +17,35 @@
 
   onMount(() => {
     let unlisten: (() => void) | undefined;
+    let disposed = false;
 
     void (async () => {
       const theme = normalizeThemeMode(await getSetting("theme", DEFAULT_THEME));
+      if (disposed) return;
       applyTheme(theme);
 
       const savedLocale = await getSetting<AppLocale | null>("locale", null);
+      if (disposed) return;
       const resolvedLocale = savedLocale
         ? normalizeLocale(savedLocale)
         : localeFromLegacyOcr(await getSetting("ocrLanguage", "eng"));
+      if (disposed) return;
       initLocale(resolvedLocale);
 
-      unlisten = await listen<ProgressHudState>(PROGRESS_HUD_SYNC_EVENT, (event) => {
+      const fn = await listen<ProgressHudState>(PROGRESS_HUD_SYNC_EVENT, (event) => {
         if (event.payload) {
           hudState = event.payload;
         }
       });
+      if (disposed) {
+        fn();
+      } else {
+        unlisten = fn;
+      }
     })();
 
     return () => {
+      disposed = true;
       unlisten?.();
     };
   });

@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -22,6 +22,15 @@ pub struct ClipboardWatchState {
     pub auto_convert_enabled: Arc<AtomicBool>,
     last_clipboard_signature: Arc<Mutex<String>>,
     converting: Arc<AtomicBool>,
+    wake_lock: Arc<Mutex<()>>,
+    wake_cvar: Arc<Condvar>,
+}
+
+impl ClipboardWatchState {
+    pub fn set_enabled(&self, enabled: bool) {
+        self.auto_convert_enabled.store(enabled, Ordering::SeqCst);
+        self.wake_cvar.notify_all();
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -128,24 +137,61 @@ fn run_sidecar_for_files(
         .take()
         .ok_or_else(|| "Sidecar stderr unavailable".to_string())?;
 
+    // Drain stderr concurrently so a noisy subprocess cannot fill the pipe buffer and deadlock.
+    let stderr_handle = thread::spawn(move || {
+        const MAX_STDERR_BYTES: usize = 16 * 1024;
+        let mut tail = String::new();
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if tail.len() < MAX_STDERR_BYTES {
+                if !tail.is_empty() {
+                    tail.push('\n');
+                }
+                tail.push_str(trimmed);
+            }
+        }
+        tail
+    });
+
     let reader = BufReader::new(stdout);
     let mut output_paths: Vec<PathBuf> = Vec::new();
     let mut errors = 0usize;
 
     for line in reader.lines() {
-        let line = line.map_err(|e| format!("Failed to read sidecar output: {e}"))?;
+        let line = match line {
+            Ok(l) => l,
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stderr_handle.join();
+                return Err(format!("Failed to read sidecar output: {e}"));
+            }
+        };
         let trimmed = line.trim();
         if trimmed.is_empty() {
             continue;
         }
-        let event: Value = serde_json::from_str(trimmed)
-            .map_err(|e| format!("Invalid sidecar JSON line ({trimmed}): {e}"))?;
+        let event: Value = match serde_json::from_str(trimmed) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stderr_handle.join();
+                return Err(format!("Invalid sidecar JSON line ({trimmed}): {e}"));
+            }
+        };
         match event.get("type").and_then(Value::as_str) {
             Some("error") => {
                 let message = event
                     .get("message")
                     .and_then(Value::as_str)
                     .unwrap_or("Sidecar error");
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = stderr_handle.join();
                 return Err(message.to_string());
             }
             Some("progress") => {
@@ -170,16 +216,8 @@ fn run_sidecar_for_files(
     let status = child
         .wait()
         .map_err(|e| format!("Failed waiting for sidecar: {e}"))?;
+    let err_text = stderr_handle.join().unwrap_or_default();
     if !status.success() {
-        let mut err_text = String::new();
-        for line in BufReader::new(stderr).lines() {
-            if let Ok(line) = line {
-                if !line.trim().is_empty() {
-                    err_text.push_str(&line);
-                    err_text.push('\n');
-                }
-            }
-        }
         if err_text.trim().is_empty() {
             return Err(format!("Sidecar exited with status {status}"));
         }
@@ -205,16 +243,22 @@ fn temp_output_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
-/// Parse supported clipboard files and copy the combined output text to the system clipboard.
-pub fn convert_clipboard_files_to_clipboard() -> Result<usize, String> {
-    let files = resolve_clipboard_supported_files();
+struct TempDirGuard(PathBuf);
+
+impl Drop for TempDirGuard {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn convert_files_to_clipboard(files: &[String]) -> Result<usize, String> {
     if files.is_empty() {
         return Err("No supported file on clipboard".into());
     }
 
     let settings = load_app_settings();
-    let temp_dir = temp_output_dir()?;
-    let output_paths = run_sidecar_for_files(&files, &temp_dir, &settings)?;
+    let temp_dir = TempDirGuard(temp_output_dir()?);
+    let output_paths = run_sidecar_for_files(files, &temp_dir.0, &settings)?;
 
     let mut combined = String::new();
     for path in &output_paths {
@@ -227,12 +271,33 @@ pub fn convert_clipboard_files_to_clipboard() -> Result<usize, String> {
     }
 
     crate::copy_text_to_system_clipboard(&combined)?;
-    let _ = std::fs::remove_dir_all(&temp_dir);
     Ok(files.len())
+}
+
+/// Parse supported clipboard files and copy the combined output text to the system clipboard.
+pub fn convert_clipboard_files_to_clipboard() -> Result<usize, String> {
+    let files = resolve_clipboard_supported_files();
+    convert_files_to_clipboard(&files)
 }
 
 pub fn run_clipboard_convert_with_notification(title: &str, success_body: &str, error_prefix: &str) {
     match convert_clipboard_files_to_clipboard() {
+        Ok(_) => {
+            let _ = crate::display_notification(title, success_body);
+        }
+        Err(e) => {
+            let _ = crate::display_notification(title, &format!("{error_prefix}: {e}"));
+        }
+    }
+}
+
+fn run_files_convert_with_notification(
+    files: &[String],
+    title: &str,
+    success_body: &str,
+    error_prefix: &str,
+) {
+    match convert_files_to_clipboard(files) {
         Ok(_) => {
             let _ = crate::display_notification(title, success_body);
         }
@@ -264,7 +329,16 @@ pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
     thread::spawn(move || {
         let mut last_change_count = pasteboard_change_count();
         loop {
-            thread::sleep(Duration::from_millis(1500));
+            // Park with zero CPU wakeups whenever auto-convert is disabled.
+            if !state.auto_convert_enabled.load(Ordering::SeqCst) {
+                let guard = state.wake_lock.lock().unwrap_or_else(|e| e.into_inner());
+                let _guard = state.wake_cvar.wait_while(guard, |_| {
+                    !state.auto_convert_enabled.load(Ordering::SeqCst)
+                });
+                last_change_count = pasteboard_change_count();
+            }
+
+            thread::sleep(Duration::from_millis(2000));
             if !state.auto_convert_enabled.load(Ordering::Relaxed) {
                 continue;
             }
@@ -307,7 +381,8 @@ pub fn setup_clipboard_watcher<R: Runtime>(app: AppHandle<R>) {
             }
 
             state.converting.store(true, Ordering::SeqCst);
-            run_clipboard_convert_with_notification(
+            run_files_convert_with_notification(
+                &supported,
                 "ParseKit",
                 "Markdown copied to clipboard",
                 "Clipboard convert failed",

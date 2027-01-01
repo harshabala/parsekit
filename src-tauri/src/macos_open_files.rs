@@ -47,7 +47,16 @@ pub fn enqueue_paths(paths: Vec<String>) -> Result<(), String> {
     existing.paths.extend(supported);
 
     let json = serde_json::to_string_pretty(&existing).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| e.to_string())?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp = path.with_file_name(format!("open-queue.{}.{}.tmp", std::process::id(), nanos));
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    if let Err(e) = std::fs::rename(&tmp, &path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e.to_string());
+    }
     Ok(())
 }
 
@@ -72,11 +81,21 @@ fn drain_queue() -> Option<OpenQueueFile> {
     if !path.exists() {
         return None;
     }
-    let raw = std::fs::read_to_string(&path).ok()?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let claimed = path.with_file_name(format!("open-queue.{}.{}.drain", std::process::id(), nanos));
+    // Atomic rename avoids losing entries written between read and remove.
+    if std::fs::rename(&path, &claimed).is_err() {
+        return None;
+    }
+    let raw = std::fs::read_to_string(&claimed).ok();
+    let _ = std::fs::remove_file(&claimed);
+    let raw = raw?;
     if raw.trim().is_empty() {
         return None;
     }
-    let _ = std::fs::remove_file(&path);
     serde_json::from_str::<OpenQueueFile>(&raw).ok()
 }
 

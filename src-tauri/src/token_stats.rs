@@ -77,20 +77,34 @@ fn load_from_path(path: &Path) -> Result<TokenStats, String> {
     serde_json::from_str(&raw).map_err(|e| format!("Invalid token stats JSON: {e}"))
 }
 
+static STATS_WRITE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub fn save(stats: &TokenStats) -> Result<(), String> {
     let _ = ensure_support_dir()?;
     let path = stats_path()?;
     let json = serde_json::to_string_pretty(stats).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("Could not write token stats: {e}"))
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp = path.with_file_name(format!("token-stats.{}.{}.tmp", std::process::id(), nanos));
+    std::fs::write(&tmp, json).map_err(|e| format!("Could not write token stats: {e}"))?;
+    if let Err(e) = std::fs::rename(&tmp, &path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(format!("Could not commit token stats: {e}"));
+    }
+    Ok(())
 }
 
 pub fn reset() -> Result<TokenStats, String> {
+    let _guard = STATS_WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let stats = TokenStats::default();
     save(&stats)?;
     Ok(stats)
 }
 
 pub fn record(input: RecordInput) -> Result<TokenStats, String> {
+    let _guard = STATS_WRITE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut stats = load();
     apply_record(&mut stats, &input);
     save(&stats)?;

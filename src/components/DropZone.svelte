@@ -111,6 +111,7 @@
 
   onMount(() => {
     let unlisten: (() => void) | undefined;
+    let disposed = false;
     getCurrentWindow()
       .onDragDropEvent((event) => {
         const { type } = event.payload;
@@ -124,9 +125,16 @@
         }
       })
       .then((fn) => {
-        unlisten = fn;
+        if (disposed) {
+          fn();
+        } else {
+          unlisten = fn;
+        }
       });
-    return () => unlisten?.();
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
   });
 </script>
 

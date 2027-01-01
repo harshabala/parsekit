@@ -52,11 +52,13 @@ pub(crate) fn activate_app_for_popover<R: tauri::Runtime>(
     app.activate();
     let _ = window.set_always_on_top(true);
     if let Ok(ns_ptr) = window.ns_window() {
-        unsafe {
-            let ns_window: &NSWindow = &*ns_ptr.cast();
-            ns_window.makeKeyAndOrderFront(None);
+        if !ns_ptr.is_null() {
+            unsafe {
+                let ns_window: &NSWindow = &*ns_ptr.cast();
+                ns_window.makeKeyAndOrderFront(None);
+            }
+            popover_trace("Activation: NSWindow.makeKeyAndOrderFront");
         }
-        popover_trace("Activation: NSWindow.makeKeyAndOrderFront");
     }
     popover_trace("Window.show()");
     let _ = window.show();
@@ -67,9 +69,15 @@ pub(crate) fn activate_app_for_popover<R: tauri::Runtime>(
 
 #[cfg(target_os = "macos")]
 fn apply_floating_clear_style<R: tauri::Runtime>(window: &WebviewWindow<R>) -> bool {
+    if MainThreadMarker::new().is_none() {
+        return false;
+    }
     let Ok(ns_ptr) = window.ns_window() else {
         return false;
     };
+    if ns_ptr.is_null() {
+        return false;
+    }
     unsafe {
         let ns_window: &NSWindow = &*ns_ptr.cast();
         ns_window.setLevel(NSFloatingWindowLevel);
@@ -128,10 +136,14 @@ pub fn ensure_hud_window_configured<R: tauri::Runtime>(window: &WebviewWindow<R>
 pub fn present_hud_window<R: tauri::Runtime>(window: &WebviewWindow<R>) {
     ensure_hud_window_configured(window);
     let _ = window.set_always_on_top(true);
-    if let Ok(ns_ptr) = window.ns_window() {
-        unsafe {
-            let ns_window: &NSWindow = &*ns_ptr.cast();
-            ns_window.orderFrontRegardless();
+    if MainThreadMarker::new().is_some() {
+        if let Ok(ns_ptr) = window.ns_window() {
+            if !ns_ptr.is_null() {
+                unsafe {
+                    let ns_window: &NSWindow = &*ns_ptr.cast();
+                    ns_window.orderFrontRegardless();
+                }
+            }
         }
     }
     let _ = window.show();

@@ -8,11 +8,10 @@ use parsekit_lib::sidecar_helpers::{
 };
 use serde::Deserialize;
 use serde_json::json;
+use std::collections::HashSet;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::Semaphore;
 
 /// Per-file ceiling so a hung OCR/PDF cannot block the whole batch indefinitely.
 const FILE_PARSE_TIMEOUT: Duration = Duration::from_secs(300);
@@ -50,9 +49,35 @@ fn emit(value: serde_json::Value) {
     let _ = stdout.flush();
 }
 
+fn disambiguate_output_path(path: PathBuf, used: &mut HashSet<PathBuf>) -> PathBuf {
+    if used.insert(path.clone()) {
+        return path;
+    }
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("output")
+        .to_string();
+    let ext = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| format!(".{s}"))
+        .unwrap_or_default();
+    let parent = path.parent().map(PathBuf::from).unwrap_or_default();
+    for idx in 2..=10_000 {
+        let candidate = parent.join(format!("{stem}-{idx}{ext}"));
+        if used.insert(candidate.clone()) {
+            return candidate;
+        }
+    }
+    path
+}
+
 async fn process_file(
     file_path: String,
-    out_dir: PathBuf,
+    out_path: PathBuf,
+    base_name: String,
+    is_spreadsheet: bool,
     format: String,
     lp_config: liteparse::LiteParseConfig,
 ) -> &'static str {
@@ -62,10 +87,19 @@ async fn process_file(
         .and_then(|s| s.to_str())
         .unwrap_or(&file_path)
         .to_string();
-    let (out_path, base_name, is_spreadsheet) = output_paths(&path, &out_dir, &format);
 
-    if let Ok(meta) = tokio::fs::metadata(&out_path).await {
-        if meta.len() > 0 {
+    if let Ok(sym_meta) = tokio::fs::symlink_metadata(&out_path).await {
+        if sym_meta.file_type().is_symlink() {
+            emit(json!({
+                "type": "progress",
+                "file": file_name,
+                "sourcePath": file_path,
+                "status": "error",
+                "error": "Refusing to write through an existing symlink",
+            }));
+            return "error";
+        }
+        if sym_meta.len() > 0 {
             emit(json!({
                 "type": "progress",
                 "file": file_name,
@@ -88,8 +122,29 @@ async fn process_file(
     let parse_fut = parser.parse(&file_path);
     match tokio::time::timeout(FILE_PARSE_TIMEOUT, parse_fut).await {
         Ok(Ok(result)) => {
-            let content = format_output(&result, &base_name, &format, is_spreadsheet);
-            let savings = compute_token_savings(&path, &content, &result);
+            let path_for_work = path.clone();
+            let format_for_work = format.clone();
+            let base_for_work = base_name.clone();
+            let work = tokio::task::spawn_blocking(move || {
+                let content =
+                    format_output(&result, &base_for_work, &format_for_work, is_spreadsheet);
+                let savings = compute_token_savings(&path_for_work, &content, &result);
+                (content, savings)
+            })
+            .await;
+            let (content, savings) = match work {
+                Ok(pair) => pair,
+                Err(e) => {
+                    emit(json!({
+                        "type": "progress",
+                        "file": file_name,
+                        "sourcePath": file_path,
+                        "status": "error",
+                        "error": format!("Post-process failed: {e}"),
+                    }));
+                    return "error";
+                }
+            };
             if let Err(e) = tokio::fs::write(&out_path, &content).await {
                 emit(json!({
                     "type": "progress",
@@ -147,10 +202,8 @@ async fn run(config: SidecarConfig) -> Result<(), String> {
     // The native parse engine (pdfium + OCR) is NOT safe to run as multiple
     // concurrent `LiteParse` instances in one process: parallel `.parse()`
     // calls race and crash the whole sidecar (SIGSEGV/SIGABRT) before any file
-    // finishes, which the UI surfaces as "batch interrupted / 0 parsed" for the
-    // entire batch. Parse files strictly one at a time. `config.workers` is kept
-    // for intra-file page parallelism only (see `build_liteparse_config`).
-    let file_concurrency = 1usize;
+    // finishes. Parse files strictly one at a time; `config.workers` controls
+    // intra-file page parallelism only (see `build_liteparse_config`).
     let intra_file_workers = config.workers.max(1);
     let format = config.format.clone();
     let ocr_enabled = config.ocr_enabled;
@@ -161,53 +214,30 @@ async fn run(config: SidecarConfig) -> Result<(), String> {
         "total": config.files.len(),
     }));
 
-    let semaphore = Arc::new(Semaphore::new(file_concurrency));
     let mut parsed = 0usize;
     let mut skipped = 0usize;
     let mut errors = 0usize;
+    let mut used_outputs: HashSet<PathBuf> = HashSet::new();
 
-    let mut handles: Vec<(String, tokio::task::JoinHandle<&'static str>)> =
-        Vec::with_capacity(config.files.len());
     for file_path in config.files {
-        let permit = semaphore
-            .clone()
-            .acquire_owned()
-            .await
-            .map_err(|e| e.to_string())?;
-        let out_dir = out_dir.clone();
-        let format = format.clone();
-        let ocr_language = ocr_language.clone();
-        let lp_config = build_liteparse_config(ocr_enabled, ocr_language, intra_file_workers);
-        let path_for_task = file_path.clone();
-
-        let join = tokio::spawn(async move {
-            let result = process_file(path_for_task, out_dir, format, lp_config).await;
-            drop(permit);
-            result
-        });
-        handles.push((file_path, join));
-    }
-
-    for (file_path, handle) in handles {
-        let file_name = PathBuf::from(&file_path)
-            .file_name()
-            .and_then(|s| s.to_str())
-            .unwrap_or(file_path.as_str())
-            .to_string();
-        match handle.await {
-            Ok("skipped") => skipped += 1,
-            Ok("completed") => parsed += 1,
-            Ok("error") | Ok(_) => errors += 1,
-            Err(e) => {
-                errors += 1;
-                emit(json!({
-                    "type": "progress",
-                    "file": file_name,
-                    "sourcePath": file_path,
-                    "status": "error",
-                    "error": format!("Parse task failed: {e}"),
-                }));
-            }
+        let lp_config =
+            build_liteparse_config(ocr_enabled, ocr_language.clone(), intra_file_workers);
+        let (raw_out_path, base_name, is_spreadsheet) =
+            output_paths(&PathBuf::from(&file_path), &out_dir, &format);
+        let out_path = disambiguate_output_path(raw_out_path, &mut used_outputs);
+        match process_file(
+            file_path,
+            out_path,
+            base_name,
+            is_spreadsheet,
+            format.clone(),
+            lp_config,
+        )
+        .await
+        {
+            "skipped" => skipped += 1,
+            "completed" => parsed += 1,
+            _ => errors += 1,
         }
     }
 
@@ -239,9 +269,25 @@ fn ensure_pdfium_lib_path() {
     }
 }
 
-#[tokio::main]
-async fn main() {
+fn main() {
+    // Must execute before Tokio spawns worker threads so set_var is race-free.
     ensure_pdfium_lib_path();
+
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(rt) => rt,
+        Err(e) => {
+            emit(json!({ "type": "error", "message": format!("Runtime init failed: {e}") }));
+            std::process::exit(1);
+        }
+    };
+
+    runtime.block_on(async_main());
+}
+
+async fn async_main() {
 
     let stdin = io::stdin();
     let mut lines = stdin.lock().lines();
