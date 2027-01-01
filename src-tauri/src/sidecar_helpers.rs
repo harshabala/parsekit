@@ -222,6 +222,122 @@ pub fn resolve_sidecar() -> Result<PathBuf, String> {
     )
 }
 
+/// Decode common HTML entities that some PDF engines leak into extracted text.
+pub fn decode_html_entities(input: &str) -> String {
+    if !input.contains('&') {
+        return input.to_string();
+    }
+    input
+        .replace("&apos;", "'")
+        .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+        .replace("&quot;", "\"")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+}
+
+/// Remove accidental common leading indentation (e.g. 4 spaces on normal prose)
+/// so Markdown renderers don't treat body text and headings as code blocks.
+pub fn dedent_markdown_page(input: &str) -> String {
+    let min_indent = input
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| line.bytes().take_while(|b| *b == b' ').count())
+        .min()
+        .unwrap_or(0);
+
+    let out: Vec<String> = input
+        .lines()
+        .map(|line| {
+            let trimmed = line.trim_end();
+            if trimmed.is_empty() {
+                return String::new();
+            }
+            let stripped = if min_indent > 0 && trimmed.len() >= min_indent {
+                &trimmed[min_indent..]
+            } else {
+                trimmed
+            };
+            // Also collapse stray 4+ leading spaces on non-list lines that would
+            // render as indented <pre><code> blocks in CommonMark.
+            let leading = stripped.bytes().take_while(|b| *b == b' ').count();
+            if leading >= 4 {
+                stripped.trim_start().to_string()
+            } else {
+                stripped.to_string()
+            }
+        })
+        .collect();
+
+    out.join("\n").trim().to_string()
+}
+
+/// Normalize page numbers inside running headers/footers so lines like
+/// `Report · Page 1 of 5` and `Report · Page 2 of 5` match for deduplication.
+fn normalize_running_line(line: &str) -> String {
+    let trimmed = line.trim();
+    let mut out = String::with_capacity(trimmed.len());
+    let mut in_digits = false;
+    for ch in trimmed.chars() {
+        if ch.is_ascii_digit() {
+            if !in_digits {
+                out.push('#');
+                in_digits = true;
+            }
+        } else {
+            in_digits = false;
+            out.push(ch);
+        }
+    }
+    out
+}
+
+/// Drop running headers/footers that repeat verbatim (after digit normalization)
+/// on the first or last non-empty line of at least 3 pages.
+pub fn strip_repeated_headers_footers(pages: Vec<String>) -> Vec<String> {
+    if pages.len() < 3 {
+        return pages;
+    }
+    use std::collections::HashMap;
+    let mut edge_counts: HashMap<String, usize> = HashMap::new();
+    for page in &pages {
+        let non_empty: Vec<&str> = page.lines().filter(|l| !l.trim().is_empty()).collect();
+        if let Some(first) = non_empty.first() {
+            *edge_counts.entry(normalize_running_line(first)).or_insert(0) += 1;
+        }
+        if non_empty.len() > 1 {
+            if let Some(last) = non_empty.last() {
+                *edge_counts.entry(normalize_running_line(last)).or_insert(0) += 1;
+            }
+        }
+    }
+    pages
+        .into_iter()
+        .map(|page| {
+            let mut lines: Vec<&str> = page.lines().collect();
+            while let Some(first) = lines.iter().position(|l| !l.trim().is_empty()) {
+                let norm = normalize_running_line(lines[first]);
+                if edge_counts.get(&norm).copied().unwrap_or(0) >= 3 && norm.len() >= 4 {
+                    lines.remove(first);
+                } else {
+                    break;
+                }
+            }
+            while let Some(last) = lines.iter().rposition(|l| !l.trim().is_empty()) {
+                let norm = normalize_running_line(lines[last]);
+                if edge_counts.get(&norm).copied().unwrap_or(0) >= 3 && norm.len() >= 4 {
+                    lines.remove(last);
+                } else {
+                    break;
+                }
+            }
+            lines.join("\n").trim().to_string()
+        })
+        .collect()
+}
+
 pub fn format_output(result: &ParseResult, base_name: &str, format: &str, is_spreadsheet: bool) -> String {
     if is_spreadsheet || format == "json" {
         let json_result = to_json_result(result);
@@ -231,27 +347,33 @@ pub fn format_output(result: &ParseResult, base_name: &str, format: &str, is_spr
     }
     if format == "txt" {
         if result.pages.is_empty() {
-            return result.text.clone();
+            return decode_html_entities(&result.text);
         }
         return result
             .pages
             .iter()
-            .map(|p| p.text.as_str())
+            .map(|p| decode_html_entities(&p.text))
             .collect::<Vec<_>>()
             .join("\n\n---\n\n");
     }
-    // Markdown
-    let pages: Vec<String> = result
+    // Markdown: decode HTML entities, dedent accidental 4-space prose blocks,
+    // and strip repeated running page headers/footers.
+    if result.pages.is_empty() {
+        let cleaned = dedent_markdown_page(&decode_html_entities(&result.text));
+        return format!("# {base_name}\n\n{cleaned}");
+    }
+    let cleaned_pages: Vec<String> = result
         .pages
         .iter()
-        .enumerate()
-        .map(|(i, p)| format!("## Page {}\n\n{}", i + 1, p.text))
+        .map(|p| dedent_markdown_page(&decode_html_entities(&p.text)))
         .collect();
-    if pages.is_empty() {
-        format!("# {base_name}\n\n{}", result.text)
-    } else {
-        format!("# {base_name}\n\n{}", pages.join("\n\n---\n\n"))
-    }
+    let deduped = strip_repeated_headers_footers(cleaned_pages);
+    let pages: Vec<String> = deduped
+        .into_iter()
+        .enumerate()
+        .map(|(i, body)| format!("## Page {}\n\n{body}", i + 1))
+        .collect();
+    format!("# {base_name}\n\n{}", pages.join("\n\n---\n\n"))
 }
 
 #[cfg(test)]
@@ -311,5 +433,35 @@ mod tests {
             Some(v) => std::env::set_var("PARSEKIT_SIDECAR", v),
             None => std::env::remove_var("PARSEKIT_SIDECAR"),
         }
+    }
+
+    #[test]
+    fn decode_html_entities_cleans_common_leaks() {
+        assert_eq!(
+            decode_html_entities("doesn&apos;t show &quot;AI&quot; &amp; fluid &lt;ok&gt;"),
+            "doesn't show \"AI\" & fluid <ok>"
+        );
+    }
+
+    #[test]
+    fn dedent_markdown_page_strips_accidental_four_space_blocks() {
+        let raw = "    Heading\n\n    Normal paragraph text\n        Indented line";
+        assert_eq!(
+            dedent_markdown_page(raw),
+            "Heading\n\nNormal paragraph text\nIndented line"
+        );
+    }
+
+    #[test]
+    fn strip_repeated_headers_footers_drops_running_lines() {
+        let pages = vec![
+            "Body one\n\nReport · Confidential   1 / 3".to_string(),
+            "Body two\n\nReport · Confidential   2 / 3".to_string(),
+            "Body three\n\nReport · Confidential   3 / 3".to_string(),
+        ];
+        assert_eq!(
+            strip_repeated_headers_footers(pages),
+            vec!["Body one", "Body two", "Body three"]
+        );
     }
 }

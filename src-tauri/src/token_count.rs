@@ -159,20 +159,33 @@ mod tests {
 
     fn empty_parse_result() -> ParseResult {
         ParseResult {
+            total_pages: 0,
             pages: Vec::new(),
+            page_errors: Vec::new(),
             text: String::new(),
             outline: Vec::new(),
             images: Vec::new(),
+            screenshots: Vec::new(),
+            image_error_count: 0,
+            form_type: None,
+            creator: None,
+            producer: None,
+            doc_meta: None,
+            xfa_packets: None,
         }
     }
 
     fn ocr_parse_result(page_text: &str) -> ParseResult {
         ParseResult {
+            total_pages: 1,
             pages: vec![ParsedPage {
                 page_number: 1,
+                page_label: None,
                 page_width: 612.0,
                 page_height: 792.0,
+                content_bounds: None,
                 text: page_text.to_string(),
+                markdown: String::new(),
                 text_items: vec![TextItem {
                     text: page_text.to_string(),
                     confidence: Some(0.92),
@@ -181,13 +194,33 @@ mod tests {
                 projected_lines: Vec::new(),
                 regions: Region::default(),
                 graphics: Vec::new(),
+                vector_graphics: None,
                 figures: Vec::new(),
+                projected_item_frames: Vec::new(),
+                model_tables: Vec::new(),
+                model_classes: Vec::new(),
+                model_blocks: Vec::new(),
                 struct_nodes: Vec::new(),
                 image_refs: Vec::new(),
+                complexity: None,
+                annotations: None,
+                form_fields: None,
+                structure_tree: None,
+                blocks: None,
+                ocr_deskew: None,
+                auto_upright_turns: 0,
             }],
+            page_errors: Vec::new(),
             text: page_text.to_string(),
             outline: Vec::new(),
             images: Vec::new(),
+            screenshots: Vec::new(),
+            image_error_count: 0,
+            form_type: None,
+            creator: None,
+            producer: None,
+            doc_meta: None,
+            xfa_packets: None,
         }
     }
 
