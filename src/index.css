@@ -322,8 +322,6 @@ header,
   min-height: 520px;
   background: var(--gradient-bg), var(--glass-bg);
   background-color: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border-radius: 14px;
   border: 1px solid var(--border-color);
   display: flex;
@@ -334,30 +332,6 @@ header,
     0 8px 24px var(--shadow-color-strong);
   position: relative;
   overflow: hidden;
-}
-
-/* Warm paper grain — faint texture over the glass, never on top of content */
-.shell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  opacity: 0.035;
-  mix-blend-mode: multiply;
-}
-
-:root[data-theme="dark"] .shell::after {
-  mix-blend-mode: overlay;
-  opacity: 0.06;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] .shell::after {
-    mix-blend-mode: overlay;
-    opacity: 0.06;
-  }
 }
 
 .shell > * {
@@ -3159,8 +3133,6 @@ button.about-author-link:focus-visible {
   box-sizing: border-box;
   background: var(--gradient-bg), var(--glass-bg);
   background-color: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border-radius: 10px;
   border: 1px solid var(--border-color);
   box-shadow:

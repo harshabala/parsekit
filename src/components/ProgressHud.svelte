@@ -32,14 +32,21 @@
 
   const total = $derived(hudState.total || hudState.files.length);
   const finished = $derived(
-    hudState.files.filter(
-      (f) => f.status === "done" || f.status === "error" || f.status === "skipped",
-    ).length,
+    hudState.finishedCount ??
+      hudState.files.filter(
+        (f) => f.status === "done" || f.status === "error" || f.status === "skipped",
+      ).length,
   );
-  const successCount = $derived(hudSuccessCount(hudState.files));
-  const errorCount = $derived(hudErrorCount(hudState.files));
-  const progressPercent = $derived(hudProgressPercent(hudState.files, total));
-  const isComplete = $derived(hudIsComplete(hudState.files, total, hudState.isParsing));
+  const successCount = $derived(hudState.successCount ?? hudSuccessCount(hudState.files));
+  const errorCount = $derived(hudState.errorCount ?? hudErrorCount(hudState.files));
+  const progressPercent = $derived(
+    total > 0 ? Math.round((finished / total) * 100) : hudProgressPercent(hudState.files, total),
+  );
+  const isComplete = $derived(
+    hudState.finishedCount !== undefined
+      ? !hudState.isParsing && total > 0 && finished >= total
+      : hudIsComplete(hudState.files, total, hudState.isParsing),
+  );
   const failedFiles = $derived(hudState.files.filter((f) => f.status === "error"));
   const selectedError = $derived(
     selectedErrorId

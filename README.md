@@ -46,7 +46,7 @@ Drop any file or folder into the menu bar. ParseKit converts it on your Mac into
 
 ## Install
 
-1. Download **[ParseKit_0.2.14_aarch64.dmg](https://github.com/harshabala/parsekit/releases/latest/download/ParseKit_0.2.14_aarch64.dmg)** (macOS 12+, Apple Silicon).
+1. Download the `.dmg` from the **[latest release](https://github.com/harshabala/parsekit/releases/latest)** (macOS 12+, Apple Silicon).
 2. Drag **ParseKit** to your **Applications** folder.
 3. Open ParseKit and click the icon in your top-right menu bar.
 

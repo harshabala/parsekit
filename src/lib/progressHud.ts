@@ -9,10 +9,14 @@ export const PROGRESS_HUD_OPEN_FILE_SUPPORT_EVENT = "hud-open-file-support";
 export const PROGRESS_HUD_DISMISS_MS = 5000;
 
 export interface ProgressHudState {
+  /** Only failed files are required when summary counts are provided (avoids O(N²) IPC on large batches). */
   files: FileProgress[];
   total: number;
   isParsing: boolean;
   batchTokenSavings: BatchTokenSavings;
+  finishedCount?: number;
+  successCount?: number;
+  errorCount?: number;
 }
 
 export function createEmptyHudState(): ProgressHudState {

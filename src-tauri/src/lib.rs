@@ -1390,15 +1390,19 @@ fn show_onboarding_window(app: tauri::AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn close_onboarding_window(app: tauri::AppHandle) -> Result<(), String> {
-    let window = app
-        .get_webview_window("onboarding")
-        .ok_or_else(|| "Onboarding window not found".to_string())?;
-    let _ = window.hide();
+    if let Some(window) = app.get_webview_window("onboarding") {
+        // Close rather than hide so the onboarding WKWebView process frees its RAM.
+        let _ = window.close();
+    }
+    restore_accessory_policy(&app);
+    Ok(())
+}
+
+fn restore_accessory_policy(app: &tauri::AppHandle) {
     #[cfg(target_os = "macos")]
     {
         let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     }
-    Ok(())
 }
 
 fn position_progress_hud_under_tray<R: Runtime>(window: &WebviewWindow<R>, rect: &Rect) -> bool {
@@ -1703,7 +1707,8 @@ pub fn run() {
                 let app_for_onboarding = app.handle().clone();
                 onboarding.on_window_event(move |event| {
                     if let tauri::WindowEvent::CloseRequested { .. } = event {
-                        let _ = close_onboarding_window(app_for_onboarding.clone());
+                        // The window is already closing; calling close() here would re-enter this handler.
+                        restore_accessory_policy(&app_for_onboarding);
                     }
                 });
             }

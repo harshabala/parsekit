@@ -1,7 +1,5 @@
 # ParseKit Agent Brief + Tokens Saved Tracker — Implementation Plan
 
-> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task.
-
 **Goal:** Execute PARSEKIT_AGENT_BRIEF.md (Sections 1–7) plus Section 8 Tokens Saved Tracker — benchmark-driven positioning, UX fixes, power features, CLI/skill, and local token savings counter.
 
 **Architecture:** Tauri 2 + Rust sidecar for parsing; token counting via `tiktoken-rs` in Rust (shared between sidecar post-parse and benchmark script); stats persisted in `token-stats.json` alongside settings; UI in Svelte 5.

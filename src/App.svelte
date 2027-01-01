@@ -362,11 +362,30 @@
   }
 
   function buildHudState(): ProgressHudState {
+    let finishedCount = 0;
+    let successCount = 0;
+    let errorCount = 0;
+    const failedFiles = [];
+    for (const f of files) {
+      if (f.status === "done") {
+        finishedCount += 1;
+        successCount += 1;
+      } else if (f.status === "error") {
+        finishedCount += 1;
+        errorCount += 1;
+        failedFiles.push(f);
+      } else if (f.status === "skipped") {
+        finishedCount += 1;
+      }
+    }
     return {
-      files,
+      files: failedFiles,
       total: totalFiles || files.length,
       isParsing,
       batchTokenSavings,
+      finishedCount,
+      successCount,
+      errorCount,
     };
   }
 
