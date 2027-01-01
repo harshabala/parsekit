@@ -530,7 +530,7 @@ main,
   margin-bottom: 2px;
 }
 
-.output-settings-heading :global(svg) {
+.output-settings-heading svg {
   color: var(--text-secondary);
   flex-shrink: 0;
 }
@@ -570,7 +570,7 @@ main,
   line-height: 1.2;
 }
 
-.config-control-label :global(svg) {
+.config-control-label svg {
   color: var(--text-secondary);
   flex-shrink: 0;
 }
@@ -644,7 +644,7 @@ main,
   white-space: nowrap;
 }
 
-.ocr-auto-chip :global(svg) {
+.ocr-auto-chip svg {
   color: var(--text-secondary);
   opacity: 0.9;
 }
@@ -2151,16 +2151,14 @@ button.config-collapse-btn:focus-visible {
   background: var(--secondary-bg);
 }
 
-.header-actions .icon-btn svg,
-.header-actions .icon-btn :global(svg) {
+.header-actions .icon-btn svg {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
   display: block;
 }
 
-.header-actions .icon-btn.icon-btn-settings svg,
-.header-actions .icon-btn.icon-btn-settings :global(svg) {
+.header-actions .icon-btn.icon-btn-settings svg {
   width: 15px;
   height: 15px;
 }
@@ -2878,7 +2876,7 @@ button.about-author-link:focus-visible {
   opacity: 0.92;
 }
 
-.settings-section-icon :global(svg) {
+.settings-section-icon svg {
   display: block;
 }
 

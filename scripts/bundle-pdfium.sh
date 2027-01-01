@@ -22,6 +22,16 @@ if [[ -z "${SRC:-}" && -d "$ROOT/src-tauri/target" ]]; then
   fi
 fi
 
+# Newer Cargo build layouts have no target/<profile>/deps at build-script time, so the copy
+# never happens on a clean build. liteparse-pdfium-sys keeps its download in this cache.
+if [[ -z "${SRC:-}" ]]; then
+  CACHE="${XDG_CACHE_HOME:-$HOME/Library/Caches}/pdfium-rs"
+  FOUND=$(find "$CACHE" -path "*/pdfium-mac-arm64/lib/libpdfium.dylib" -type f 2>/dev/null | sort -V | tail -n 1 || true)
+  if [[ -n "$FOUND" ]]; then
+    SRC="$FOUND"
+  fi
+fi
+
 if [[ -z "${SRC:-}" && -f "$DEST/libpdfium.dylib" ]]; then
   echo "libpdfium.dylib already present at $DEST/libpdfium.dylib"
   exit 0
